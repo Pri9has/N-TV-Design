@@ -156,13 +156,21 @@ object Commands {
     fun grantLocation(pkg: String) = "pm grant ${PackageName.require(pkg)} android.permission.ACCESS_FINE_LOCATION 2>/dev/null; echo granted"
 
     /**
-     * N TV Design: usage access (so the glass home screen's Recent apps sees apps opened from anywhere) and
-     * Android TV's Watch Next list (its Continue watching row). Both harmless if the TV refuses one.
+     * N TV Design: what the glass home screen needs on an Android TV. Usage access (Recent apps sees apps opened
+     * from anywhere), Android TV's channel and Watch Next data (Live TV and Continue watching), and its Guard
+     * accessibility service added to the ones already on, which the Sleep timer uses to put the TV to sleep
+     * (on Android TV Guard only watches for Amazon's home screen, which isn't there). Each step is harmless
+     * if the TV refuses it.
      */
     fun grantGlass(pkg: String): String {
         val p = PackageName.require(pkg)
+        val svc = "$p/tv.dumbtv.home.Guard"
         return "appops set $p GET_USAGE_STATS allow 2>/dev/null; " +
-            "pm grant $p com.android.providers.tv.permission.READ_EPG_DATA 2>/dev/null; echo granted"
+            "pm grant $p com.android.providers.tv.permission.READ_EPG_DATA 2>/dev/null; " +
+            "s=\$(settings get secure enabled_accessibility_services); " +
+            "case \"\$s\" in *$svc*) ;; null|'') settings put secure enabled_accessibility_services $svc ;; " +
+            "*) settings put secure enabled_accessibility_services \"\$s:$svc\" ;; esac; " +
+            "settings put secure accessibility_enabled 1; echo granted"
     }
 
     /**

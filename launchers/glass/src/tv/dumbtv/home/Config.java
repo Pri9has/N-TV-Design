@@ -64,7 +64,7 @@ final class Config {
     static final Choice TILES = new Choice("tiles", "Tile size", "medium",
             new String[] {"small", "medium", "large"},
             new String[] {"Small", "Medium", "Large"});
-    static final Choice LAYOUT = new Choice("layout", "Layout", "rows",
+    static final Choice LAYOUT = new Choice("layout", "Layout", "dock",
             new String[] {"rows", "grid", "dock"},
             new String[] {"Rows", "Grid", "Dock"});
     /**
@@ -96,7 +96,7 @@ final class Config {
     static final Choice SWITCH = new Choice("switch", "Open inputs with", "auto",
             new String[] {"auto", "tv", "home"},
             new String[] {"Automatic", "The TV's app", "dumbtv home"});
-    static final Choice BACKGROUND = new Choice("background", "Background", "black",
+    static final Choice BACKGROUND = new Choice("background", "Background", "image",
             new String[] {"black", "graphite", "midnight", "image", "adaptive", "adaptive-tint"},
             new String[] {"Black", "Graphite", "Midnight", "Image file", "Adaptive solid", "Adaptive wallpaper tint"});
     static final Choice DIM = new Choice("dim", "Image dim", "40",
@@ -145,7 +145,7 @@ final class Config {
             new String[] {"fade", "halo", "blur", "spotlight", "off"},
             new String[] {"Colour fade", "Colour fade + halo", "Blurred art", "Spotlight", "Off"});
     /** Options and Settings in the corner: text chips, or icon buttons whose name shows on focus. */
-    static final Choice CHIPS = new Choice("chips", "Chip style", "text",
+    static final Choice CHIPS = new Choice("chips", "Chip style", "icons",
             new String[] {"text", "icons"}, new String[] {"Text", "Icons"});
     /** The banner of hand-picked titles from {@link Library}; hidden anyway while it has none. */
     static final Choice LIBRARY = new Choice("library", "Library banner", "on",
@@ -194,7 +194,40 @@ final class Config {
         shared = (media != null && media.length > 0 && media[0] != null) ? media[0] : null;
         sharedFile = shared == null ? null : new File(shared, FILE);
         appliedFile = new File(dir, FILE + ".applied");
+        seedWallpapers(c, dir);
         refresh();
+    }
+
+    /**
+     * N TV Design: on the first start, copies the wallpapers bundled in assets/wallpapers into the
+     * wallpapers folder, so Background › Image file shows a picture straight away. Only once: a
+     * marker file stops it coming back after the owner deletes or replaces them.
+     */
+    private static void seedWallpapers(Context c, File dir) {
+        File marker = new File(dir, "wallpapers.seeded");
+        if (marker.exists()) return;
+        File folder = new File(dir, WALLPAPERS);
+        try {
+            String[] names = c.getAssets().list(WALLPAPERS);
+            if (names == null || names.length == 0) return;
+            if (!folder.isDirectory() && !folder.mkdirs()) return;
+            byte[] buf = new byte[64 * 1024];
+            for (String n : names) {
+                if (!n.toLowerCase(Locale.ROOT).endsWith(".jpg")) continue;
+                File out = new File(folder, n);
+                if (out.exists()) continue;
+                File part = new File(folder, n + ".part");
+                try (InputStream in = c.getAssets().open(WALLPAPERS + "/" + n);
+                     FileOutputStream o = new FileOutputStream(part)) {
+                    int r;
+                    while ((r = in.read(buf)) > 0) o.write(buf, 0, r);
+                }
+                if (!part.renameTo(out)) part.delete();
+            }
+            if (!marker.createNewFile()) Log.w("dumbtv", "wallpaper marker not written");
+        } catch (IOException e) {
+            Log.w("dumbtv", "bundled wallpapers not copied: " + e);
+        }
     }
 
     /** Changes every time a setting changes, from the UI or from the file on disk. */

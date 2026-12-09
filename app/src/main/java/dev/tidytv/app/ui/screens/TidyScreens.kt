@@ -227,7 +227,7 @@ private val HomeApp.benefit: String get() = when (this) {
     HomeApp.SIMPLE -> "Calm, just your apps"
     HomeApp.STYLED -> "Apple TV style dock and a big clock"
     HomeApp.PROJECTIVY -> "Rows you arrange yourself"
-    HomeApp.GLASS -> "iPhone-style glass, Recent apps and free RAM on top"
+    HomeApp.GLASS -> "Glass dock, big clock, Recent apps and free RAM"
 }
 
 private val HomeApp.tag: String? get() = when (this) {
@@ -241,7 +241,7 @@ private val HomeApp.blurb: String get() = when (this) {
     HomeApp.SIMPLE -> "One calm screen with your apps, your HDMI inputs and a clock. Tiny (37 KB). Move apps around on the TV with the remote. On some TVs the remote's Settings or app shortcut buttons stop working with a new home screen; you can switch back any time from Home screen on My TV."
     HomeApp.STYLED -> "A dock of your favourite apps with a glass highlight, a big clock and an inputs menu. About 600 KB, Android 8 or newer. On some TVs the remote's Settings or app shortcut buttons stop working with a new home screen; you can switch back any time from Home screen on My TV."
     HomeApp.PROJECTIVY -> "A popular free launcher with rows you arrange yourself. Installed from the Play Store on your TV, so you always get the latest version."
-    HomeApp.GLASS -> "A frosted-glass home screen with a big clock, your apps and HDMI inputs, and free memory under the date. Recent (top right, or your remote's Recents button) shows the apps you used last: open one, hold OK to close it, or Clear all to free memory. Control Panel has Wi-Fi, Bluetooth, sleep timer and more. About 200 KB, no internet. Android 7.1 or newer."
+    HomeApp.GLASS -> "A frosted-glass dock that magnifies the focused app, a big glass clock with a greeting, and text and glass that adapt to the wallpaper (four mountain wallpapers included). Free memory shows under the clock. Recent (top right, or your remote's Recents button) shows the apps you used last: open one, hold OK to close it, or Clear all to free memory. Control Panel has Wi-Fi, Bluetooth, memory, picture and sound, a sleep timer and profiles (Me, Guests, Kids), and a Live TV tile resumes cable or antenna. No internet. Android 7.1 or newer."
 }
 
 private val HomeApp.preview: Int? get() = when (this) {
