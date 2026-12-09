@@ -3,6 +3,7 @@ package tv.dumbtv.home;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.StateListDrawable;
 import android.media.tv.TvInputManager;
@@ -285,6 +286,10 @@ public final class Options extends Activity {
     }
 
     private void advanced() {
+        section(R.string.sec_remote);
+        step(Config.RECENT_KEY, R.string.desc_recent_key);
+        action(getString(R.string.recent_key_set), R.string.desc_recent_key_set,
+                () -> startActivity(new Intent(this, KeyLearn.class)));
         section(R.string.sec_family);
         step(Config.LOCK, 0);
         section(R.string.sec_icons);

@@ -509,8 +509,9 @@ public final class Home extends Activity {
             }
             return true;
         }
-        if (code == KeyEvent.KEYCODE_APP_SWITCH && !locked()) {
-            startActivity(new Intent(this, Recents.class));
+        // The Recent apps button, when Guard isn't on to catch it in every app.
+        if (!Guard.on() && code == RecentKey.code(cfg) && code != 0 && !locked()) {
+            if (e.getRepeatCount() == 0) Recents.toggle(this);
             return true;
         }
         if (code == KeyEvent.KEYCODE_MENU) {
@@ -790,8 +791,6 @@ public final class Home extends Activity {
         under.leftMargin = dp(2);
         when.addView(meter, under);
         head.addView(when, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        head.addView(chip(getString(R.string.recent), R.drawable.chip_recent, R.drawable.chip_recent_mark,
-                v -> startActivity(new Intent(this, Recents.class))));
         head.addView(chip(getString(R.string.control_panel), R.drawable.chip_panel, R.drawable.chip_panel_mark,
                 v -> startActivity(new Intent(this, Panel.class))));
         head.addView(chip(getString(R.string.options), R.drawable.chip_options, R.drawable.chip_options_mark,

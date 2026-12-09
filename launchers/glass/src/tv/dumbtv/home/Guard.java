@@ -14,6 +14,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
@@ -251,6 +252,25 @@ public final class Guard extends AccessibilityService {
     private void uncover() {
         handler.removeCallbacks(uncover);
         if (cover != null) cover.setVisibility(View.GONE);
+    }
+
+    /**
+     * N TV Design: the Recent apps button, in any app. Only the one button chosen in Options is taken
+     * (both its press and release); every other key goes on as usual. While Options › Set Recent apps
+     * button waits, the next allowed button is learned instead.
+     */
+    @Override
+    protected boolean onKeyEvent(KeyEvent e) {
+        int code = e.getKeyCode();
+        if (KeyLearn.listening()) {
+            if (!RecentKey.learnable(code)) return false;
+            if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()) KeyLearn.learned(this, code);
+            return true;
+        }
+        int want = RecentKey.code(Config.get(this));
+        if (want == 0 || code != want) return false;
+        if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()) Recents.toggle(this);
+        return true;
     }
 
     @Override

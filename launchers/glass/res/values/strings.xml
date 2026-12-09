@@ -231,10 +231,18 @@
     <string name="desc_clock_style">Glass: digits lit from above, with a soft glow</string>
     <string name="desc_greeting">Good morning, afternoon or evening above the date, in the Dock</string>
     <!-- N TV Design: Recent apps -->
-    <string name="recent">Recent</string>
     <string name="recent_title">Recent apps</string>
     <string name="recent_clear_all">Clear all</string>
     <string name="recent_hint">OK opens an app · hold OK or press Menu to close it</string>
     <string name="recent_empty">No recent apps. Apps you open show up here.</string>
     <string name="recent_closed">%1$s closed</string>
+    <string name="sec_remote">Remote</string>
+    <string name="desc_recent_key">The button that opens Recent apps from any app. ◀ ▶ picks one, or set your own below.</string>
+    <string name="recent_key_set">Set Recent apps button</string>
+    <string name="desc_recent_key_set">Press any button on your remote to use it for Recent apps</string>
+    <string name="recent_key_press">Press the button for Recent apps</string>
+    <string name="recent_key_hint">Now: %1$s · Back cancels</string>
+    <string name="recent_key_hint_none">Back cancels</string>
+    <string name="recent_key_saved">Recent apps button: %1$s</string>
+    <string name="recent_key_refused">That button is needed to use the TV. Try another one.</string>
 </resources>

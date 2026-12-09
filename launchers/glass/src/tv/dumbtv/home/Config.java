@@ -150,7 +150,14 @@ final class Config {
     /** The banner of hand-picked titles from {@link Library}; hidden anyway while it has none. */
     static final Choice LIBRARY = new Choice("library", "Library banner", "on",
             new String[] {"on", "off"}, new String[] {"Shown", "Hidden"});
-    static final Choice[] CHOICES = {ACCENT, TILES, LAYOUT, POSITION, ORDER, ALL_APPS, LABELS, CLOCK, MEMORY, INPUTS, SWITCH, BACKGROUND, DIM, ROTATE, LOCK, TILE_STYLE, THEME, MOTION, BACKDROP, WATCH, DOCK_APPS, CLOCK_STYLE, GREETING, CHIPS, LIBRARY};
+    /** N TV Design: the remote button that opens Recent apps from any app (see RecentKey). */
+    static final Choice RECENT_KEY = new Choice("recent_key", "Recent apps button", "recents",
+            new String[] {"off", "recents", "info", "guide", "red", "green", "yellow", "blue", "bookmark", "learned"},
+            new String[] {"Off", "Recents", "Info", "Guide", "Red", "Green", "Yellow", "Blue", "Bookmark",
+                    "The button you set"});
+    /** The key code Options › Set Recent apps button saved, for RECENT_KEY "learned". */
+    static final String RECENT_KEYCODE = "recent_keycode";
+    static final Choice[] CHOICES = {ACCENT, TILES, LAYOUT, POSITION, ORDER, ALL_APPS, LABELS, CLOCK, MEMORY, INPUTS, SWITCH, BACKGROUND, DIM, ROTATE, LOCK, TILE_STYLE, THEME, MOTION, BACKDROP, WATCH, DOCK_APPS, CLOCK_STYLE, GREETING, CHIPS, LIBRARY, RECENT_KEY};
 
     /** Folder of wallpapers, next to home.conf, that Background › Image file rotates through. */
     static final String WALLPAPERS = "wallpapers";

@@ -17,7 +17,8 @@ cleanyourtv (https://github.com/Gathin23/cleanyourtv), MIT License, Copyright (c
 glass-tv-launcher (https://github.com/schavan78/glass-tv-launcher), a fork of dumbtv
 (https://github.com/humblemuzzu/dumbtv), MIT License, Copyright (c) 2026 dumbtv contributors.
   The glass home screen, vendored in launchers/glass (its LICENSE is there) with N TV Design's
-  changes: a Recent apps screen, a Recent chip and Control Panel button, the memory meter on by
+  changes: a Recent apps screen opened by a remote button of the owner's choice (any app, through
+  its Guard accessibility service) or a Control Panel button, the memory meter on by
   default, the glass dock look and bundled wallpapers as defaults, and Android TV fallbacks for
   settings pages. Built by CI and bundled as app/src/main/assets/launcher/glass-home.apk.
   Its four default wallpapers (launchers/glass/assets/wallpapers) are Wikimedia Commons photos under

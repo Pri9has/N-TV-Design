@@ -241,7 +241,7 @@ private val HomeApp.blurb: String get() = when (this) {
     HomeApp.SIMPLE -> "One calm screen with your apps, your HDMI inputs and a clock. Tiny (37 KB). Move apps around on the TV with the remote. On some TVs the remote's Settings or app shortcut buttons stop working with a new home screen; you can switch back any time from Home screen on My TV."
     HomeApp.STYLED -> "A dock of your favourite apps with a glass highlight, a big clock and an inputs menu. About 600 KB, Android 8 or newer. On some TVs the remote's Settings or app shortcut buttons stop working with a new home screen; you can switch back any time from Home screen on My TV."
     HomeApp.PROJECTIVY -> "A popular free launcher with rows you arrange yourself. Installed from the Play Store on your TV, so you always get the latest version."
-    HomeApp.GLASS -> "A frosted-glass dock that magnifies the focused app, a big glass clock with a greeting, and text and glass that adapt to the wallpaper (four mountain wallpapers included). Free memory shows under the clock. Recent (top right, or your remote's Recents button) shows the apps you used last: open one, hold OK to close it, or Clear all to free memory. Control Panel has Wi-Fi, Bluetooth, memory, picture and sound, a sleep timer and profiles (Me, Guests, Kids), and a Live TV tile resumes cable or antenna. No internet. Android 7.1 or newer."
+    HomeApp.GLASS -> "A frosted-glass dock that magnifies the focused app, a big glass clock with a greeting, and text and glass that adapt to the wallpaper (four mountain wallpapers included). Free memory shows under the clock. A remote button of your choice opens Recent apps from any app: open one, hold OK to close it, or Clear all to free memory. Control Panel has Wi-Fi, Bluetooth, memory, picture and sound, a sleep timer and profiles (Me, Guests, Kids), and a Live TV tile resumes cable or antenna. No internet. Android 7.1 or newer."
 }
 
 private val HomeApp.preview: Int? get() = when (this) {
@@ -255,7 +255,7 @@ val HomeApp.tip: String get() = when (this) {
     HomeApp.SIMPLE -> "Press Home on your remote to see it. Hold OK (or press Menu) on an app to move, replace or remove it. The Add app tile adds more."
     HomeApp.STYLED -> "Press Home on your remote to see it. Hold OK on an app to move or remove it, and use the App library button to add apps back. Hold OK on Settings for more options."
     HomeApp.PROJECTIVY -> "Press Home on your remote to see it. Change its look in Projectivy's own settings."
-    HomeApp.GLASS -> "Press Home on your remote to see it. Recent (top right) opens your recent apps and Clear all. Up from the top row reaches Control Panel, Options (accent, background, tile style, memory meter) and Settings. Hold OK on an app to move, rename or hide it."
+    HomeApp.GLASS -> "Press Home on your remote to see it. To pick the remote button for Recent apps, open Options (top right) › Advanced › Remote: choose a button, or Set Recent apps button and press any button. The Control Panel has a Recent apps button too. Hold OK on an app to move, rename or hide it."
 }
 
 @Composable

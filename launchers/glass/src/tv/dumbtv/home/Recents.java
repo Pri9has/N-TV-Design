@@ -25,6 +25,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -46,7 +47,27 @@ public final class Recents extends Activity {
     private static final int INK = 0xFF16171A, PAPER = 0xF2FFFFFF;
     private static final int MAX = 14;
 
+    private static WeakReference<Recents> shown = new WeakReference<>(null);
+
     private final Handler main = new Handler(Looper.getMainLooper());
+
+    /**
+     * The Recent apps button, from any app ({@link Guard}) or the home screen: opens this screen in a
+     * task of its own, so leaving it goes back to the app that was playing; pressed again, closes it.
+     */
+    static void toggle(Context c) {
+        Recents r = shown.get();
+        if (r != null && !r.isFinishing()) {
+            r.finish();
+            return;
+        }
+        try {
+            c.startActivity(new Intent(c, Recents.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Toast.makeText(c.getApplicationContext(), R.string.could_not_open, Toast.LENGTH_SHORT).show();
+        }
+    }
     private LinearLayout cards;
     private TextView empty;
     private Meter meter;
@@ -142,7 +163,14 @@ public final class Recents extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        shown = new WeakReference<>(this);
         showMemory();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (shown.get() == this) shown = new WeakReference<>(null);
     }
 
     @Override
