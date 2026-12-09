@@ -16,9 +16,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      NTV_KEYSTORE_PASSWORD: ${{ secrets.NTV_KEYSTORE_PASSWORD }}
-      NTV_KEY_ALIAS: ${{ secrets.NTV_KEY_ALIAS }}
+      # Two Actions secrets: NTV_KEYSTORE_B64 (the keystore, base64) and NTV_KEY_PASSWORD.
+      NTV_KEYSTORE_PASSWORD: ${{ secrets.NTV_KEY_PASSWORD }}
       NTV_KEY_PASSWORD: ${{ secrets.NTV_KEY_PASSWORD }}
+      NTV_KEY_ALIAS: ntv
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,12 +39,14 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.NTV_KEYSTORE_B64 }}
         run: |
-          if [ -z "$KEYSTORE_B64" ]; then
-            echo "::error::The NTV_KEYSTORE_B64 secret is missing (Settings > Secrets and variables > Actions)."
-            exit 1
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$NTV_KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/ntv.jks"
+            echo "NTV_KEYSTORE=$RUNNER_TEMP/ntv.jks" >> "$GITHUB_ENV"
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No signing secrets: this is a test build with a throwaway key, and nothing is published."
+            echo "SIGNED=0" >> "$GITHUB_ENV"
           fi
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ntv.jks"
-          echo "NTV_KEYSTORE=$RUNNER_TEMP/ntv.jks" >> "$GITHUB_ENV"
 
       # The newest CleanYourTV launcher, built from upstream/cleanyourtv and signed with the same key as the app,
       # so later versions install over earlier ones.
@@ -54,10 +57,14 @@ jobs:
           ./gradlew --no-daemon assembleRelease
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           OUT="$GITHUB_WORKSPACE/app/src/main/assets/launcher/cleanyourtv-home.apk"
-          "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/launcher-aligned.apk"
-          "$BT/apksigner" sign --ks "$NTV_KEYSTORE" --ks-key-alias "$NTV_KEY_ALIAS" \
-            --ks-pass env:NTV_KEYSTORE_PASSWORD --key-pass env:NTV_KEY_PASSWORD \
-            --out "$OUT" "$RUNNER_TEMP/launcher-aligned.apk"
+          if [ "$SIGNED" = 1 ]; then
+            "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/launcher-aligned.apk"
+            "$BT/apksigner" sign --ks "$NTV_KEYSTORE" --ks-key-alias "$NTV_KEY_ALIAS" \
+              --ks-pass env:NTV_KEYSTORE_PASSWORD --key-pass env:NTV_KEY_PASSWORD \
+              --out "$OUT" "$RUNNER_TEMP/launcher-aligned.apk"
+          else
+            cp app/build/outputs/apk/release/app-release.apk "$OUT"
+          fi
           "$BT/apksigner" verify "$OUT"
           ls -la "$GITHUB_WORKSPACE/app/src/main/assets/launcher/"
 
@@ -73,7 +80,8 @@ jobs:
         run: |
           V=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -n 1)
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk "out/N-TV-Design-$V.apk"
+          if [ "$SIGNED" = 1 ]; then NAME="N-TV-Design-$V.apk"; else NAME="TEST-unsigned-N-TV-Design-$V.apk"; fi
+          cp app/build/outputs/apk/release/app-release.apk "out/$NAME"
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
@@ -90,6 +98,7 @@ jobs:
 
       # Every push to main refreshes the APK on the release for the current versionName.
       - name: Publish to Releases
+        if: env.SIGNED == '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

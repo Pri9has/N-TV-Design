@@ -27,3 +27,8 @@ videos/*/assets/tv/screens/sheet.png
 # fastlane run output
 fastlane/report.xml
 fastlane/test_output/
+
+# Signing keys never go in the repo; CI gets them from Actions secrets.
+signing/
+*.jks
+*.keystore

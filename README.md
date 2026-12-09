@@ -24,8 +24,9 @@ A phone app that cleans up Android TV and Google TV over Wi-Fi and puts the Clea
 ## Build
 
 Every push to `main` builds the APK with GitHub Actions (`.github/workflows/build.yml`): it builds the newest
-CleanYourTV launcher from `upstream/cleanyourtv`, signs it and the app with the key in the `NTV_KEYSTORE_*`
-secrets, and attaches the APK to the release for the current `versionName`.
+CleanYourTV launcher from `upstream/cleanyourtv`, signs it and the app with the key in the `NTV_KEYSTORE_B64` and
+`NTV_KEY_PASSWORD` Actions secrets, and attaches the APK to the release for the current `versionName`.
+Without the secrets it makes a test build with a throwaway key and publishes nothing.
 
 ## Credits
 
