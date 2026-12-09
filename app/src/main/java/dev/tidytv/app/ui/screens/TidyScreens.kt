@@ -155,7 +155,7 @@ fun HomeScreenStep(
                 app.title, selected = app == s.app, onClick = { onChoose(app) },
                 tag = app.tag, line = app.benefit, preview = { HomePreview(app) },
             )
-            if (s.options.isNotEmpty() && s.app != HomeApp.PROJECTIVY) Outline {
+            if (s.options.isNotEmpty() && s.app != HomeApp.PROJECTIVY && s.app != HomeApp.GLASS) Outline {
                 Text("Apps on your home screen", style = MaterialTheme.typography.titleMedium, color = Tidy.Ink)
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (o in s.options) AppChipLayout(o.pkg, o.label, o.pkg in s.chosen) { onToggle(o.pkg) }
@@ -219,6 +219,7 @@ val HomeApp.title: String get() = when (this) {
     HomeApp.SIMPLE -> "Simple"
     HomeApp.STYLED -> "CleanYourTV"
     HomeApp.PROJECTIVY -> "Projectivy"
+    HomeApp.GLASS -> "Glass"
 }
 
 /** One line on what it's like, for its card. */
@@ -226,30 +227,35 @@ private val HomeApp.benefit: String get() = when (this) {
     HomeApp.SIMPLE -> "Calm, just your apps"
     HomeApp.STYLED -> "Apple TV style dock and a big clock"
     HomeApp.PROJECTIVY -> "Rows you arrange yourself"
+    HomeApp.GLASS -> "iPhone-style glass, Recent apps and free RAM on top"
 }
 
 private val HomeApp.tag: String? get() = when (this) {
     HomeApp.SIMPLE -> null
     HomeApp.PROJECTIVY -> null
-    HomeApp.STYLED -> "Recommended"
+    HomeApp.STYLED -> null
+    HomeApp.GLASS -> "Recommended"
 }
 
 private val HomeApp.blurb: String get() = when (this) {
     HomeApp.SIMPLE -> "One calm screen with your apps, your HDMI inputs and a clock. Tiny (37 KB). Move apps around on the TV with the remote. On some TVs the remote's Settings or app shortcut buttons stop working with a new home screen; you can switch back any time from Home screen on My TV."
     HomeApp.STYLED -> "A dock of your favourite apps with a glass highlight, a big clock and an inputs menu. About 600 KB, Android 8 or newer. On some TVs the remote's Settings or app shortcut buttons stop working with a new home screen; you can switch back any time from Home screen on My TV."
     HomeApp.PROJECTIVY -> "A popular free launcher with rows you arrange yourself. Installed from the Play Store on your TV, so you always get the latest version."
+    HomeApp.GLASS -> "A frosted-glass home screen with a big clock, your apps and HDMI inputs, and free memory under the date. Recent (top right, or your remote's Recents button) shows the apps you used last: open one, hold OK to close it, or Clear all to free memory. Control Panel has Wi-Fi, Bluetooth, sleep timer and more. About 200 KB, no internet. Android 7.1 or newer."
 }
 
 private val HomeApp.preview: Int? get() = when (this) {
     HomeApp.SIMPLE -> dev.tidytv.app.R.drawable.home_simple
     HomeApp.STYLED -> dev.tidytv.app.R.drawable.home_styled
     HomeApp.PROJECTIVY -> null
+    HomeApp.GLASS -> dev.tidytv.app.R.drawable.home_glass
 }
 
 val HomeApp.tip: String get() = when (this) {
     HomeApp.SIMPLE -> "Press Home on your remote to see it. Hold OK (or press Menu) on an app to move, replace or remove it. The Add app tile adds more."
     HomeApp.STYLED -> "Press Home on your remote to see it. Hold OK on an app to move or remove it, and use the App library button to add apps back. Hold OK on Settings for more options."
     HomeApp.PROJECTIVY -> "Press Home on your remote to see it. Change its look in Projectivy's own settings."
+    HomeApp.GLASS -> "Press Home on your remote to see it. Recent (top right) opens your recent apps and Clear all. Up from the top row reaches Control Panel, Options (accent, background, tile style, memory meter) and Settings. Hold OK on an app to move, rename or hide it."
 }
 
 @Composable

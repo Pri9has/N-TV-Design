@@ -1396,8 +1396,8 @@ class WizardViewModel(
         val snap = snapshot ?: return false
         // N TV Design: every TV gets the offer. On a home app that isn't one of the known stock launchers, the
         // handover only sets Home and never turns the old home screen off (see LauncherHandover).
-        return snap.info.sdk >= HomeApp.STYLED.minSdk && launcherApk(HomeApp.STYLED) != null ||
-            launcherApk(HomeApp.SIMPLE) != null
+        return listOf(HomeApp.GLASS, HomeApp.STYLED, HomeApp.SIMPLE)
+            .any { snap.info.sdk >= it.minSdk && launcherApk(it) != null }
     }
 
     /** Home is a stock launcher TidyTV has tested, or already one of its own home screens. */
@@ -1415,7 +1415,8 @@ class WizardViewModel(
             .filter { it !in _ui.value.tidy.results.filterValues { r -> r.isOff }.keys }
             .map { DockApp(it, AppLabels.label(it)) }
             .sortedBy { it.label.lowercase() }
-        val styled = listOf(HomeApp.STYLED).filter { a -> snap.info.sdk >= a.minSdk && launcherApk(a) != null }
+        // N TV Design: the glass home screen first (the default), then CleanYourTV's.
+        val styled = listOf(HomeApp.GLASS, HomeApp.STYLED).filter { a -> snap.info.sdk >= a.minSdk && launcherApk(a) != null }
         val available = styled.ifEmpty { listOf(HomeApp.SIMPLE).filter { a -> snap.info.sdk >= a.minSdk && launcherApk(a) != null } }
         val first = available.firstOrNull() ?: HomeApp.STYLED
         _ui.update { it.copy(home = HomeState.Offer(options, options.take(8).map { o -> o.pkg }, first, available, untested = !homeTested())) }

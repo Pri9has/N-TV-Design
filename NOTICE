@@ -14,6 +14,13 @@ cleanyourtv (https://github.com/Gathin23/cleanyourtv), MIT License, Copyright (c
   the GitHub Actions workflow (.github/workflows/build.yml) and bundled as
   app/src/main/assets/launcher/cleanyourtv-home.apk.
 
+glass-tv-launcher (https://github.com/schavan78/glass-tv-launcher), a fork of dumbtv
+(https://github.com/humblemuzzu/dumbtv), MIT License, Copyright (c) 2026 dumbtv contributors.
+  The glass home screen, vendored in launchers/glass (its LICENSE is there) with N TV Design's
+  changes: a Recent apps screen, a Recent chip and Control Panel button, the memory meter on by
+  default and Android TV fallbacks for settings pages. Built by CI and bundled as
+  app/src/main/assets/launcher/glass-home.apk.
+
 tv-detox (https://github.com/Ansub/tv-detox), MIT License, Copyright (c) 2026 Ansub Khan.
   The home screen app bundled as app/src/main/assets/launcher/tvhome.apk (v1.3.0) and the
   install, undo and check patterns ported into core.

@@ -166,6 +166,7 @@ class LauncherHandover(
 
         // 2. tv-detox takes the dock apps as start extras (below); cleanyourtv reads config.json, written after its first start.
         if (app.dockByConfig) tv.run(Commands.grantLocation(ourPkg)) // shows the Wi-Fi name; harmless if refused
+        if (app == HomeApp.GLASS) tv.run(Commands.grantGlass(ourPkg)) // Recent apps and Continue watching
 
         // 3. Start it before anything else changes; "Status: ok" and no "Error" line, both required.
         val extras = if (app.dockByConfig) emptyList() else dockApps

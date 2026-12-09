@@ -156,6 +156,16 @@ object Commands {
     fun grantLocation(pkg: String) = "pm grant ${PackageName.require(pkg)} android.permission.ACCESS_FINE_LOCATION 2>/dev/null; echo granted"
 
     /**
+     * N TV Design: usage access (so the glass home screen's Recent apps sees apps opened from anywhere) and
+     * Android TV's Watch Next list (its Continue watching row). Both harmless if the TV refuses one.
+     */
+    fun grantGlass(pkg: String): String {
+        val p = PackageName.require(pkg)
+        return "appops set $p GET_USAGE_STATS allow 2>/dev/null; " +
+            "pm grant $p com.android.providers.tv.permission.READ_EPG_DATA 2>/dev/null; echo granted"
+    }
+
+    /**
      * The home screen's own editing features, off by default upstream: hold OK on an app for Move / Remove / App info
      * (`tile_menu`), an App library to add apps back (`app_library`), and a settings page to reorder apps and pick a
      * wallpaper (`launcher_settings_button`). Without them people can't change the apps on their home screen.

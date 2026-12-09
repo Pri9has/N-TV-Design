@@ -117,7 +117,14 @@ enum class HomeApp(
      * the TV, the owner presses Install, then TidyTV makes it Home. Its activity is looked up on the
      * TV, and Restore never uninstalls it because TidyTV didn't install it.
      */
-    PROJECTIVY("com.spocky.projengmenu", "", 22, null, dockByConfig = false);
+    PROJECTIVY("com.spocky.projengmenu", "", 22, null, dockByConfig = false),
+    /**
+     * N TV Design's glass home screen: glass-tv-launcher (schavan78, from dumbtv, MIT) with N TV Design's
+     * Recent apps screen, built from launchers/glass by CI. Its apps and inputs are set on the TV, so
+     * nothing is passed at start. Android 7.1+. After install it gets usage access (Recent apps) and the
+     * Watch Next permission (Continue watching).
+     */
+    GLASS("tv.dumbtv.home", ".Home", 25, "glass-home.apk", dockByConfig = false);
 
     val component: String get() = "$pkg/$activity"
 
