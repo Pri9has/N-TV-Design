@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- N TV Design: a TV outline with an N on the screen. 108dp adaptive canvas, art inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4"
+        android:pathData="M32,32 H76 A6,6 0 0 1 82,38 V66 A6,6 0 0 1 76,72 H32 A6,6 0 0 1 26,66 V38 A6,6 0 0 1 32,32 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M44,76 H64 A2,2 0 0 1 64,80 H44 A2,2 0 0 1 44,76 Z" />
+    <path
+        android:fillColor="#4FD1FF"
+        android:pathData="M42,64 V40 H47.5 L60.5,56 V40 H66 V64 H60.5 L47.5,48 V64 Z" />
+</vector>

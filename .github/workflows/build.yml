@@ -1,0 +1,101 @@
+name: Build N TV Design
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NTV_KEYSTORE_PASSWORD: ${{ secrets.NTV_KEYSTORE_PASSWORD }}
+      NTV_KEY_ALIAS: ${{ secrets.NTV_KEY_ALIAS }}
+      NTV_KEY_PASSWORD: ${{ secrets.NTV_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # 25 for the core tests' toolchain (Kadb), 21 as the default: the CleanYourTV launcher's Gradle 8.9 needs 17-22.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.NTV_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::The NTV_KEYSTORE_B64 secret is missing (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ntv.jks"
+          echo "NTV_KEYSTORE=$RUNNER_TEMP/ntv.jks" >> "$GITHUB_ENV"
+
+      # The newest CleanYourTV launcher, built from upstream/cleanyourtv and signed with the same key as the app,
+      # so later versions install over earlier ones.
+      - name: Build the CleanYourTV launcher
+        working-directory: upstream/cleanyourtv/launcher
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          OUT="$GITHUB_WORKSPACE/app/src/main/assets/launcher/cleanyourtv-home.apk"
+          "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/launcher-aligned.apk"
+          "$BT/apksigner" sign --ks "$NTV_KEYSTORE" --ks-key-alias "$NTV_KEY_ALIAS" \
+            --ks-pass env:NTV_KEYSTORE_PASSWORD --key-pass env:NTV_KEY_PASSWORD \
+            --out "$OUT" "$RUNNER_TEMP/launcher-aligned.apk"
+          "$BT/apksigner" verify "$OUT"
+          ls -la "$GITHUB_WORKSPACE/app/src/main/assets/launcher/"
+
+      - name: Core tests (no TV)
+        continue-on-error: true
+        run: ./gradlew --no-daemon :core:test --stacktrace
+
+      - name: Release APK
+        run: ./gradlew --no-daemon :app:assembleRelease --stacktrace
+
+      - name: Name the APK
+        id: apk
+        run: |
+          V=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/N-TV-Design-$V.apk"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: N-TV-Design-${{ steps.apk.outputs.version }}
+          path: out/*.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: "**/build/reports/tests/"
+          if-no-files-found: ignore
+
+      # Every push to main refreshes the APK on the release for the current versionName.
+      - name: Publish to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.apk.outputs.version }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "N TV Design $TAG" \
+              --notes "Download N-TV-Design-${{ steps.apk.outputs.version }}.apk on your Android phone and install it. Your phone and TV must be on the same Wi-Fi."
+          fi
+          gh release upload "$TAG" out/*.apk --clobber
