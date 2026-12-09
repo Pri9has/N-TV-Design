@@ -255,7 +255,7 @@ val HomeApp.tip: String get() = when (this) {
     HomeApp.SIMPLE -> "Press Home on your remote to see it. Hold OK (or press Menu) on an app to move, replace or remove it. The Add app tile adds more."
     HomeApp.STYLED -> "Press Home on your remote to see it. Hold OK on an app to move or remove it, and use the App library button to add apps back. Hold OK on Settings for more options."
     HomeApp.PROJECTIVY -> "Press Home on your remote to see it. Change its look in Projectivy's own settings."
-    HomeApp.GLASS -> "Press Home on your remote to see it. To pick the remote button for Recent apps, open Options (top right) › Advanced › Remote: choose a button, or Set Recent apps button and press any button. The Control Panel has a Recent apps button too. Hold OK on an app to move, rename or hide it."
+    HomeApp.GLASS -> "Press Home on your remote to see it. To pick the remote button for Recent apps, open Options (top right) › Advanced › Remote: choose a button, or Set Recent apps button and press any button. The Control Panel has a Recent apps button too. Options › Rows › App order puts the dock's apps in the order you want (1, 2, 3…)."
 }
 
 @Composable

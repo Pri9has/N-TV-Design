@@ -232,7 +232,7 @@
     <string name="desc_greeting">Good morning, afternoon or evening above the date, in the Dock</string>
     <!-- N TV Design: Recent apps -->
     <string name="recent_title">Recent apps</string>
-    <string name="recent_clear_all">Clear all</string>
+    <string name="recent_close_all">Close All</string>
     <string name="recent_hint">OK opens an app · hold OK or press Menu to close it</string>
     <string name="recent_empty">No recent apps. Apps you open show up here.</string>
     <string name="recent_closed">%1$s closed</string>
@@ -245,4 +245,21 @@
     <string name="recent_key_hint_none">Back cancels</string>
     <string name="recent_key_saved">Recent apps button: %1$s</string>
     <string name="recent_key_refused">That button is needed to use the TV. Try another one.</string>
+    <string name="recent_subtitle">Switch between your recently opened apps</string>
+    <string name="recent_manage">Manage Apps</string>
+    <string name="recent_open">Open</string>
+    <string name="recent_close">Close app</string>
+    <string name="recent_card_hint">OK opens · hold OK for more</string>
+    <string name="ram_title">RAM</string>
+    <string name="ram_total">%1$s total</string>
+    <string name="ram_used">Used</string>
+    <string name="ram_free">Free</string>
+    <string name="storage_title">Storage</string>
+    <string name="storage_line">%1$s / %2$s</string>
+    <string name="arrange_apps">App order (1, 2, 3…)</string>
+    <string name="desc_arrange_apps">Put the home screen apps in the order you want</string>
+    <string name="arrange_title">App order</string>
+    <string name="arrange_hint">OK picks an app up · ▲ ▼ moves it · OK puts it down</string>
+    <string name="arrange_empty">No apps on the home screen yet.</string>
+    <string name="arrange_order_custom">App order is now "Your order"</string>
 </resources>

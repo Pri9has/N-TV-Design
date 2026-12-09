@@ -274,6 +274,8 @@ public final class Options extends Activity {
         step(Config.ORDER, 0);
         step(Config.LIBRARY, 0);
         section(R.string.sec_choose);
+        action(getString(R.string.arrange_apps), R.string.desc_arrange_apps,
+                () -> startActivity(new Intent(this, Arrange.class)));
         action(getString(R.string.apps_on_home), 0, () -> pick(Catalog.APPS));
         action(getString(R.string.inputs_on_home), 0, () -> pick(Catalog.INPUTS));
     }
