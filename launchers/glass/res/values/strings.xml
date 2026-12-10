@@ -262,4 +262,6 @@
     <string name="arrange_hint">OK picks an app up · ▲ ▼ moves it · OK puts it down</string>
     <string name="arrange_empty">No apps on the home screen yet.</string>
     <string name="arrange_order_custom">App order is now "Your order"</string>
+    <string name="sec_dock_style">Dock style</string>
+    <string name="desc_glass_blur">How much the dock\'s glass blurs the wallpaper behind it</string>
 </resources>

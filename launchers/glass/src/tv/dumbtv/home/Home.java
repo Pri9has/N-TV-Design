@@ -193,6 +193,7 @@ public final class Home extends Activity {
                  */
                 @Override
                 protected int computeScrollDeltaToGetChildRectOnScreen(Rect r) {
+                    if (dockFx != null && dockFx.owns(this)) return dockFx.scrollDelta(r);
                     if (getChildCount() == 0) return 0;
                     int view = getWidth() - getPaddingLeft() - getPaddingRight();
                     int range = Math.max(0, getChildAt(0).getWidth() - view);
@@ -205,7 +206,10 @@ public final class Home extends Activity {
                 }
             };
             scroll.setFocusable(false);
-            scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> glassMoved());
+            scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+                glassMoved();
+                if (dockFx != null && dockFx.owns((HorizontalScrollView) v)) dockFx.update();
+            });
             scroll.setHorizontalScrollBarEnabled(false);
             scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
             scroll.setClipChildren(false);
@@ -822,7 +826,7 @@ public final class Home extends Activity {
         this.column = column;
 
         apps = new Row(Catalog.APPS, getString(R.string.row_apps), column);
-        dockFx = new Dock(apps.strip, callout, dp(10));
+        dockFx = new Dock(apps.scroll, apps.strip, callout, dp(10));
         watch = new Row(Catalog.WATCH, getString(R.string.row_watch), column);
         watch.setVisible(false);
         allApps = new Row(Catalog.ALL_APPS, getString(R.string.row_all_apps), column);
@@ -1105,7 +1109,12 @@ public final class Home extends Activity {
                 target.addView(t, new ViewGroup.LayoutParams(WRAP, WRAP));
             } else {
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(WRAP, WRAP);
-                lp.rightMargin = dock() && row == apps ? dp(14) : dp(18);
+                if (dock() && row == apps) {
+                    lp.leftMargin = dockGap(w) / 2;
+                    lp.rightMargin = dockGap(w) - dockGap(w) / 2;
+                } else {
+                    lp.rightMargin = dp(18);
+                }
                 target.addView(t, lp);
             }
             if (it.id.equals(keep)) restore = index;
@@ -1115,15 +1124,25 @@ public final class Home extends Activity {
         }
         if (row == apps && dock() && !more.isEmpty()) {
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(w, w);
-            mlp.rightMargin = dp(14);
+            mlp.leftMargin = dockGap(w) / 2;
+            mlp.rightMargin = dockGap(w) - dockGap(w) / 2;
             target.addView(dockButton(w, Glyph.MORE, getString(R.string.more_apps), this::showMore), mlp);
         }
         if (row == apps && dock() && "on".equals(cfg.get(Config.INPUTS))) {
-            target.addView(inputsButton(w), new LinearLayout.LayoutParams(w, w));
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(w, w);
+            ilp.leftMargin = dockGap(w) / 2;
+            ilp.rightMargin = dockGap(w) - dockGap(w) / 2;
+            target.addView(inputsButton(w), ilp);
         }
         if (row == apps && dock()) {
-            int end = Math.round(w * DOCK_ENDS);
-            apps.strip.setPadding(end, dp(12), end, dp(12));
+            // Options › Dock style and Glass blur: five icons at a time on an arc or a line.
+            int blur;
+            try {
+                blur = Integer.parseInt(cfg.get(Config.DOCK_BLUR));
+            } catch (NumberFormatException e) {
+                blur = 5;
+            }
+            dockFx.configure(!"straight".equals(cfg.get(Config.DOCK_STYLE)), w, dockGap(w), blur);
         }
         row.setVisible(!shown.isEmpty());
         if (row == apps && dock()) apps.title.setVisibility(View.GONE);
@@ -1250,6 +1269,11 @@ public final class Home extends Activity {
         }
     }
 
+    /** N TV Design: the space between two dock icons, in proportion to their size. */
+    private int dockGap(int icon) {
+        return Math.round(icon * 0.28f);
+    }
+
     /** The dock's icon tiles: square, a little bigger than the small banner tiles are tall. */
     private int dockSize() {
         int wanted;
@@ -1263,13 +1287,10 @@ public final class Home extends Activity {
             default:
                 wanted = dp(88);
         }
-        // Every app fits on the screen, as in a macOS dock: the icons shrink rather than run off
-        // the edge. Room for the Inputs icon, the bar's padding, and the magnified ends.
-        int count = Math.min(Catalog.visible(cfg, Catalog.APPS, apps.all, recentFor(Catalog.APPS)).size(),
-                dockKeep() == Integer.MAX_VALUE ? Integer.MAX_VALUE : dockKeep() + 1) + 1;
-        // count icons and gaps, plus half an icon at each end for the magnified icons to grow into
-        int room = getResources().getDisplayMetrics().widthPixels - dp(64) - count * dp(12);
-        int fit = Math.round(room / (count + DOCK_ENDS * 2));
+        // N TV Design: the dock shows five icons at a time and slides for the rest, so the icons
+        // keep their size; they only shrink if five, their gaps and the bar's ends would not fit.
+        int room = getResources().getDisplayMetrics().widthPixels - dp(64);
+        int fit = Math.round(room / 8.2f);
         return Math.max(dp(40), Math.min(wanted, fit));
     }
 
@@ -1302,10 +1323,13 @@ public final class Home extends Activity {
         apps.strip.setLayoutParams(apps.stripLp);
         apps.strip.setPadding(on ? dp(16) : dp(14), on ? dp(12) : dp(12), on ? dp(4) : dp(14),
                 on ? dp(12) : dp(8));
-        apps.strip.setBackground(on ? new DockBar(apps.strip, dp(26)) : null);
-        apps.strip.setElevation(on ? dp(10) : 0);
-        apps.scroll.setPadding(on ? dp(24) : dp(56) - dp(14), on ? dp(80) : 0,
-                on ? dp(24) : dp(56) - dp(14), on ? dp(28) : 0);
+        apps.strip.setBackground(null);
+        apps.strip.setElevation(0);
+        apps.scroll.setBackground(on ? new DockBar(apps.scroll, dockFx) : null);
+        if (!on) {
+            dockFx.disable();
+            apps.scroll.setPadding(dp(56) - dp(14), 0, dp(56) - dp(14), 0);
+        }
     }
 
     private boolean balancing;
@@ -1519,6 +1543,7 @@ public final class Home extends Activity {
                 showWallpaper(b);
                 if (!sameFrost) {
                     Glass.set(frost);
+                    apps.scroll.invalidate(); // the dock's glass shows the new picture
                     frostKey = key;
                     wallLuminance = frost == null ? 0f : frost.luminance;
                 }
@@ -1667,8 +1692,8 @@ public final class Home extends Activity {
 
     /** The glass tiles show what is behind them: redraw after a scroll or a wallpaper move. */
     private void glassMoved() {
+        if (dockFx != null && dockFx.active()) apps.scroll.invalidate(); // the dock's glass bar
         if (!Glass.on(cfg)) return;
-        apps.strip.invalidate(); // the dock's frosted bar
         View f = getCurrentFocus();
         int[] c = f instanceof Tile ? centerOf(f) : null;
         if (c != null) spot.follow(c[0], c[1]);

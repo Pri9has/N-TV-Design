@@ -238,6 +238,8 @@ public final class Options extends Activity {
 
     private void appearance() {
         list(Config.LAYOUT, R.array.desc_layout);
+        dockStyle();
+        glassBlur();
         step(Config.DOCK_APPS, R.string.desc_dock_apps);
         list(Config.TILE_STYLE, R.array.desc_tile_style);
         list(Config.THEME, R.array.desc_theme);
@@ -324,6 +326,175 @@ public final class Options extends Activity {
         v.setLetterSpacing(0.12f);
         v.setPadding(dp(18), content.getChildCount() == 0 ? 0 : dp(18), 0, dp(8));
         content.addView(v);
+    }
+
+    /**
+     * N TV Design: Options › Dock style. Two cards side by side, each with a picture of its dock
+     * (an arc, or a straight bar, both with five icons) and a tick on the chosen one. Saved at
+     * once; the home screen shows it as soon as you go back, with no restart.
+     */
+    private void dockStyle() {
+        section(R.string.sec_dock_style);
+        LinearLayout pair = new LinearLayout(this);
+        pair.setOrientation(LinearLayout.HORIZONTAL);
+        float unit = getResources().getDisplayMetrics().density;
+        String[] styles = {"curved", "straight"};
+        for (int i = 0; i < styles.length; i++) {
+            String style = styles[i];
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setFocusable(true);
+            card.setClickable(true);
+            card.setPadding(dp(10), dp(10), dp(10), dp(10));
+            StateListDrawable bg = new StateListDrawable();
+            bg.addState(new int[] {android.R.attr.state_focused}, Ui.round(PAPER, dp(16)));
+            bg.addState(new int[0], Ui.round(0x1FFFFFFF, dp(16)));
+            card.setBackground(bg);
+            ImageView picture = new ImageView(this);
+            picture.setImageDrawable(new DockPreview("curved".equals(style), unit));
+            card.addView(picture, new LinearLayout.LayoutParams(MATCH, dp(92)));
+            LinearLayout line = new LinearLayout(this);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setDuplicateParentStateEnabled(true);
+            line.setPadding(dp(4), dp(10), dp(2), dp(2));
+            TextView label = Ui.text(this, 16, Ui.TEXT, Ui.MEDIUM);
+            label.setText(Text.name(this, Config.DOCK_STYLE, style));
+            label.setDuplicateParentStateEnabled(true);
+            label.setTextColor(inked(Ui.TEXT));
+            line.addView(label, new LinearLayout.LayoutParams(0, WRAP, 1f));
+            Glyph tick = new Glyph(Glyph.CHECK, Ui.TEXT);
+            ImageView mark = new ImageView(this);
+            mark.setImageDrawable(tick);
+            line.addView(mark, new LinearLayout.LayoutParams(dp(20), dp(20)));
+            card.addView(line);
+            card.setOnClickListener(v -> {
+                cfg.set(Config.DOCK_STYLE.key, style);
+                refresh();
+            });
+            card.setOnFocusChangeListener((v, has) -> tick.setColor(has ? INK : Ui.TEXT));
+            refreshers.add(() -> mark.setVisibility(style.equals(cfg.get(Config.DOCK_STYLE)) ? View.VISIBLE : View.INVISIBLE));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, WRAP, 1f);
+            if (i > 0) lp.leftMargin = dp(8);
+            pair.addView(card, lp);
+        }
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        plp.bottomMargin = dp(6);
+        content.addView(pair, plp);
+    }
+
+    /**
+     * N TV Design: Options › Glass blur. A slider (left and right, or OK to step up) for how much
+     * the dock's glass blurs the wallpaper, with a live picture of the dock over the real
+     * wallpaper at that blur. Only the dock's glass changes; saved at once.
+     */
+    private void glassBlur() {
+        LinearLayout card = card();
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.NO_GRAVITY);
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setDuplicateParentStateEnabled(true);
+        top.addView(twoLines(Text.title(this, Config.DOCK_BLUR), getString(R.string.desc_glass_blur)),
+                new LinearLayout.LayoutParams(0, WRAP, 1f));
+        TextView value = Ui.text(this, 16, Ui.MUTED, Ui.MEDIUM);
+        value.setDuplicateParentStateEnabled(true);
+        value.setTextColor(inked(Ui.MUTED));
+        top.addView(value);
+        card.addView(top);
+        Slider slider = new Slider(this);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(MATCH, dp(26));
+        sl.topMargin = dp(10);
+        card.addView(slider, sl);
+        DockPreview preview = new DockPreview(!"straight".equals(cfg.get(Config.DOCK_STYLE)),
+                getResources().getDisplayMetrics().density);
+        ImageView picture = new ImageView(this);
+        picture.setImageDrawable(preview);
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(MATCH, dp(96));
+        pl.topMargin = dp(8);
+        card.addView(picture, pl);
+        card.setOnClickListener(v -> stepBlur(1, true));
+        card.setOnKeyListener((v, code, e) -> {
+            if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
+            if (code == KeyEvent.KEYCODE_DPAD_LEFT) return stepBlur(-1, false);
+            if (code == KeyEvent.KEYCODE_DPAD_RIGHT) return stepBlur(1, false);
+            return false;
+        });
+        card.setOnFocusChangeListener((v, has) -> slider.setFocusedLook(has));
+        refreshers.add(() -> {
+            int level = blurLevel();
+            value.setText(Text.name(this, Config.DOCK_BLUR, Integer.toString(level)));
+            slider.setLevel(level);
+            preview.setCurved(!"straight".equals(cfg.get(Config.DOCK_STYLE)));
+            preview.setBlur(level);
+        });
+        content.addView(card);
+    }
+
+    private int blurLevel() {
+        try {
+            return Math.max(0, Math.min(10, Integer.parseInt(cfg.get(Config.DOCK_BLUR))));
+        } catch (NumberFormatException e) {
+            return 5;
+        }
+    }
+
+    /** One step of Glass blur; OK wraps from 100% back to 0%, left and right stop at the ends. */
+    private boolean stepBlur(int by, boolean wrap) {
+        int next = blurLevel() + by;
+        if (wrap && next > 10) next = 0;
+        next = Math.max(0, Math.min(10, next));
+        cfg.set(Config.DOCK_BLUR.key, Integer.toString(next));
+        refresh();
+        return true;
+    }
+
+    /** The Glass blur slider: a rounded track, a blue to violet fill and a white knob. */
+    private static final class Slider extends View {
+        private final android.graphics.Paint track = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint knob = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.RectF r = new android.graphics.RectF();
+        private int level;
+        private boolean lit;
+
+        Slider(Context c) {
+            super(c);
+            knob.setColor(0xFFFFFFFF);
+        }
+
+        void setLevel(int l) {
+            level = l;
+            invalidate();
+        }
+
+        void setFocusedLook(boolean on) {
+            lit = on;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas c) {
+            float h = getHeight(), w = getWidth(), bar = h * 0.28f, k = h * 0.42f;
+            float left = k, right = w - k, cy = h / 2f;
+            track.setColor(lit ? 0x33000000 : 0x33FFFFFF);
+            r.set(left, cy - bar / 2, right, cy + bar / 2);
+            c.drawRoundRect(r, bar / 2, bar / 2, track);
+            float x = left + (right - left) * level / 10f;
+            fill.setShader(new android.graphics.LinearGradient(left, 0, Math.max(left + 1, x), 0,
+                    0xFF3D7BFF, 0xFF8A5CFF, android.graphics.Shader.TileMode.CLAMP));
+            r.set(left, cy - bar / 2, Math.max(left + bar, x), cy + bar / 2);
+            c.drawRoundRect(r, bar / 2, bar / 2, fill);
+            for (int i = 0; i <= 10; i++) {
+                float tx = left + (right - left) * i / 10f;
+                track.setColor(lit ? 0x40000000 : 0x40FFFFFF);
+                c.drawCircle(tx, cy + bar * 1.6f, bar * 0.18f, track);
+            }
+            knob.setShadowLayer(0, 0, 0, 0);
+            fill.setShader(null);
+            fill.setColor(0x553D7BFF);
+            c.drawCircle(x, cy, k, fill);
+            c.drawCircle(x, cy, k * 0.72f, knob);
+        }
     }
 
     /** One card per value, the chosen one ticked: for choices that pick a look. */

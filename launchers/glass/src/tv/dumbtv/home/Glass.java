@@ -24,12 +24,25 @@ final class Glass {
     static final class Frost {
         final Bitmap bitmap;
         final float luminance;
+        /** N TV Design: the same small picture before the blur, for the dock's own blur level. */
+        final int[] sharp;
 
         Frost(Bitmap bitmap, float luminance) {
+            this(bitmap, luminance, null);
+        }
+
+        Frost(Bitmap bitmap, float luminance, int[] sharp) {
             this.bitmap = bitmap;
             this.luminance = luminance;
+            this.sharp = sharp;
         }
     }
+
+    private static int[] sharp;
+    private static int sharpW, sharpH;
+    private static Bitmap dockFrost;
+    private static int dockLevel = -1;
+    private static int[] dockSource;
 
     private static Bitmap frost, backdrop;
     private static int backdropAlpha;
@@ -68,9 +81,10 @@ final class Glass {
         int[] px = new int[w * h];
         small.getPixels(px, 0, w, 0, 0, w, h);
         float lum = Tone.luminance(px, w, h);
+        int[] before = px.clone();
         Blur.apply(px, w, h, RADIUS);
         small.setPixels(px, 0, w, 0, 0, w, h);
-        return new Frost(small, lum);
+        return new Frost(small, lum, before);
     }
 
     /** The blurred wallpaper, also shown as a placeholder while the sharp one decodes. */
@@ -152,6 +166,29 @@ final class Glass {
     /** UI thread. Null clears the backdrop: a solid background, or no wallpaper yet. */
     static void set(Frost f) {
         frost = f == null ? null : f.bitmap;
+        sharp = f == null ? null : f.sharp;
+        sharpW = frost == null ? 0 : frost.getWidth();
+        sharpH = frost == null ? 0 : frost.getHeight();
+    }
+
+    /**
+     * N TV Design: the wallpaper blurred for the dock at Options › Glass blur {@code level}
+     * (0 to 10, a blur radius of that many small pixels, each eight screen pixels). Made from
+     * the unblurred small copy the first time a level is asked for, then kept until the
+     * wallpaper or the level changes. Small (an eighth of the screen each way), so cheap.
+     */
+    static Bitmap dockFrost(int level) {
+        int[] src = sharp;
+        if (src == null || sharpW <= 0 || sharpH <= 0 || src.length < sharpW * sharpH) return frost;
+        if (dockFrost != null && dockLevel == level && dockSource == src) return dockFrost;
+        int[] px = src.clone();
+        Blur.apply(px, sharpW, sharpH, Math.max(0, Math.min(10, level)));
+        Bitmap b = Bitmap.createBitmap(sharpW, sharpH, Bitmap.Config.ARGB_8888);
+        b.setPixels(px, 0, sharpW, 0, 0, sharpW, sharpH);
+        dockFrost = b;
+        dockLevel = level;
+        dockSource = src;
+        return b;
     }
 
     /** The wallpaper view's current zoom and shift, around the screen's center. */
@@ -166,7 +203,11 @@ final class Glass {
      * Returns false when there is none, so the caller paints its plain fill instead.
      */
     static boolean draw(Canvas canvas, View v, RectF dst) {
-        Bitmap f = frost;
+        return draw(canvas, v, dst, frost);
+    }
+
+    /** As {@link #draw(Canvas, View, RectF)}, from {@code f} (a screen-aligned small picture). */
+    static boolean draw(Canvas canvas, View v, RectF dst, Bitmap f) {
         if (f == null) return false;
         float x = 0, y = 0;
         // The view's untransformed place on screen: the focus zoom and lift are applied to the

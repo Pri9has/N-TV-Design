@@ -150,6 +150,13 @@ final class Config {
     /** The banner of hand-picked titles from {@link Library}; hidden anyway while it has none. */
     static final Choice LIBRARY = new Choice("library", "Library banner", "on",
             new String[] {"on", "off"}, new String[] {"Shown", "Hidden"});
+    /** N TV Design: the dock's shape, an arc (the default) or a straight bar. Both show five icons. */
+    static final Choice DOCK_STYLE = new Choice("dock_style", "Dock style", "curved",
+            new String[] {"curved", "straight"}, new String[] {"Curved", "Straight"});
+    /** N TV Design: how much the dock's glass blurs the wallpaper behind it, 0 (least) to 10. */
+    static final Choice DOCK_BLUR = new Choice("dock_blur", "Glass blur", "5",
+            new String[] {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"},
+            new String[] {"0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%"});
     /** N TV Design: the remote button that opens Recent apps from any app (see RecentKey). */
     static final Choice RECENT_KEY = new Choice("recent_key", "Recent apps button", "recents",
             new String[] {"off", "recents", "info", "guide", "red", "green", "yellow", "blue", "bookmark", "learned"},
@@ -157,7 +164,7 @@ final class Config {
                     "The button you set"});
     /** The key code Options › Set Recent apps button saved, for RECENT_KEY "learned". */
     static final String RECENT_KEYCODE = "recent_keycode";
-    static final Choice[] CHOICES = {ACCENT, TILES, LAYOUT, POSITION, ORDER, ALL_APPS, LABELS, CLOCK, MEMORY, INPUTS, SWITCH, BACKGROUND, DIM, ROTATE, LOCK, TILE_STYLE, THEME, MOTION, BACKDROP, WATCH, DOCK_APPS, CLOCK_STYLE, GREETING, CHIPS, LIBRARY, RECENT_KEY};
+    static final Choice[] CHOICES = {ACCENT, TILES, LAYOUT, POSITION, ORDER, ALL_APPS, LABELS, CLOCK, MEMORY, INPUTS, SWITCH, BACKGROUND, DIM, ROTATE, LOCK, TILE_STYLE, THEME, MOTION, BACKDROP, WATCH, DOCK_APPS, CLOCK_STYLE, GREETING, CHIPS, LIBRARY, RECENT_KEY, DOCK_STYLE, DOCK_BLUR};
 
     /** Folder of wallpapers, next to home.conf, that Background › Image file rotates through. */
     static final String WALLPAPERS = "wallpapers";
