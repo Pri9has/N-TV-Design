@@ -77,8 +77,8 @@ final class Dock {
         icon = iconSize;
         slot = iconSize + gapSize;
         blur = blurLevel;
-        pad = iconSize * 0.2f;
-        depth = curved ? iconSize * 0.36f : 0f;
+        pad = iconSize * 0.22f;
+        depth = curved ? iconSize * 0.30f : 0f;
         lift = Ui.dp(c, 7);
         margin = Ui.dp(c, 12);
         // Each end of the bar: a round cap, then room for its arrow before the first icon.
