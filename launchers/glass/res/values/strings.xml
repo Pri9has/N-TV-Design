@@ -157,7 +157,7 @@
     <string name="cat_effect">Focus effect</string>
     <string name="cat_wallpaper">Wallpaper</string>
     <string name="cat_rows">Home rows</string>
-    <string name="cat_clock">Clock</string>
+    <string name="cat_clock">Clock &amp; weather</string>
     <string name="cat_advanced">Advanced</string>
     <string name="cat_about">About</string>
     <string name="sec_look">Look</string>
@@ -264,4 +264,16 @@
     <string name="arrange_order_custom">App order is now "Your order"</string>
     <string name="sec_dock_style">Dock style</string>
     <string name="desc_glass_blur">How much the dock\'s glass blurs the wallpaper behind it</string>
+    <string name="desc_dock_size">How big the dock and its app icons are</string>
+    <string name="clock_colour">Clock colour</string>
+    <string name="desc_clock_pos">Where the clock and weather sit on the home screen</string>
+    <string name="sec_weather">Weather</string>
+    <string name="sec_clock">Clock</string>
+    <string name="desc_weather">The temperature and sky for your city, from open-meteo.com every 30 minutes</string>
+    <string-array name="desc_clock_widget">
+        <item>A frosted glass capsule: weather on the left, then the time, AM/PM and date</item>
+        <item>A rounded glass card: the time and date on top, the weather below</item>
+        <item>No glass: a big time, the date and a weather line</item>
+        <item>The big clock in the middle, with a weather line under it</item>
+    </string-array>
 </resources>

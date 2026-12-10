@@ -84,6 +84,10 @@ public final class Home extends Activity {
     private LinearLayout whenBox;
     private View balance;
     private Meter meter;
+    /** N TV Design: the clock and weather (Options › Clock & weather), and the weather line under Classic. */
+    private ClockWidget widget, weatherLine;
+    private Weather.Now weatherNow;
+    private boolean weatherBusy;
     private Row apps, allApps, inputs, watch;
     private Motion motion;
     /** Options › Focus backdrop: the selected app's art, blurred, between the wallpaper and the dim. */
@@ -369,6 +373,7 @@ public final class Home extends Activity {
         if (cfg.version() != applied) apply();
         else background();
         refreshRecent();
+        refreshWeather();
         loadLibrary();
         loadWatch();
         if (wallKey != null && "on".equals(cfg.get(Config.MOTION))) motion.start();
@@ -786,6 +791,12 @@ public final class Home extends Activity {
         clock.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (b - t != ob - ot) styleClock();
         });
+        widget = new ClockWidget(this);
+        widget.setVisibility(View.GONE);
+        when.addView(widget, new LinearLayout.LayoutParams(WRAP, WRAP));
+        weatherLine = new ClockWidget(this);
+        weatherLine.setVisibility(View.GONE);
+        when.addView(weatherLine, new LinearLayout.LayoutParams(WRAP, WRAP));
         meter = new Meter(this);
         meter.setWords(getString(R.string.meter_title), getString(R.string.meter_free),
                 getString(R.string.meter_low));
@@ -1082,7 +1093,8 @@ public final class Home extends Activity {
             w = Math.round(size[0] * 1.3f);
             h = w * 9 / 16;
         } else if (row == apps && dock()) {
-            w = h = dockSize();
+            int count = shown.size() + (more.isEmpty() ? 0 : 1) + ("on".equals(cfg.get(Config.INPUTS)) ? 1 : 0);
+            w = h = dockSize(count);
         }
         String labels = cfg.get(Config.LABELS);
         int accent = cfg.accent();
@@ -1142,7 +1154,8 @@ public final class Home extends Activity {
             } catch (NumberFormatException e) {
                 blur = 5;
             }
-            dockFx.configure(!"straight".equals(cfg.get(Config.DOCK_STYLE)), w, dockGap(w), blur);
+            dockFx.configure(!"straight".equals(cfg.get(Config.DOCK_STYLE)), w, dockGap(w), blur,
+                    apps.strip.getChildCount());
         }
         row.setVisible(!shown.isEmpty());
         if (row == apps && dock()) apps.title.setVisibility(View.GONE);
@@ -1274,23 +1287,18 @@ public final class Home extends Activity {
         return Math.round(icon * 0.28f);
     }
 
-    /** The dock's icon tiles: square, a little bigger than the small banner tiles are tall. */
-    private int dockSize() {
-        int wanted;
-        switch (cfg.get(Config.TILES)) {
-            case "small":
-                wanted = dp(72);
-                break;
-            case "large":
-                wanted = dp(104);
-                break;
-            default:
-                wanted = dp(88);
+    /** The dock's icon tiles: square, Options › Dock size (48 to 96 dp, 64 by default). */
+    private int dockSize(int count) {
+        int step;
+        try {
+            step = Integer.parseInt(cfg.get(Config.DOCK_SIZE));
+        } catch (NumberFormatException e) {
+            step = 3;
         }
-        // N TV Design: the dock shows five icons at a time and slides for the rest, so the icons
-        // keep their size; they only shrink if five, their gaps and the bar's ends would not fit.
-        int room = getResources().getDisplayMetrics().widthPixels - dp(64);
-        int fit = Math.round(room / 8.2f);
+        int wanted = dp(40 + 8 * Math.max(1, Math.min(7, step)));
+        // N TV Design: the bar is as long as its icons; they only shrink if they would not fit.
+        int room = getResources().getDisplayMetrics().widthPixels - dp(88);
+        int fit = Math.round(room / (Math.max(1, count) * 1.28f + 0.9f));
         return Math.max(dp(40), Math.min(wanted, fit));
     }
 
@@ -1330,6 +1338,71 @@ public final class Home extends Activity {
             dockFx.disable();
             apps.scroll.setPadding(dp(56) - dp(14), 0, dp(56) - dp(14), 0);
         }
+        layoutClock();
+    }
+
+    /**
+     * N TV Design: Options › Clock & weather. The chosen look in the clock box: Classic keeps the big
+     * clock (with a weather line under it), the others show the glass pill, glass card or minimal
+     * widget; then the position (top left, top center, or lower in the middle), size and colour.
+     */
+    private void layoutClock() {
+        String look = cfg.get(Config.CLOCK_WIDGET);
+        boolean classic = "classic".equals(look);
+        boolean weatherOn = "on".equals(cfg.get(Config.WEATHER));
+        String pos = cfg.get(Config.CLOCK_POS);
+        boolean left = "left".equals(pos);
+        String sz = cfg.get(Config.CLOCK_SIZE);
+        float size = "s".equals(sz) ? 0.85f : "l".equals(sz) ? 1.2f : 1f;
+        int color = ClockWidget.colorOf(cfg.get(Config.CLOCK_COLOR), cfg.accent());
+        clock.setVisibility(classic ? View.VISIBLE : View.GONE);
+        date.setVisibility(classic ? View.VISIBLE : View.GONE);
+        if (!classic) greeting.setVisibility(View.GONE);
+        widget.setVisibility(classic ? View.GONE : View.VISIBLE);
+        if (!classic) widget.setup(look, color, size, weatherOn);
+        weatherLine.setVisibility(classic && weatherOn ? View.VISIBLE : View.GONE);
+        if (classic && weatherOn) weatherLine.setup(ClockWidget.LINE, color, size, true);
+        int g = left ? Gravity.START : Gravity.CENTER_HORIZONTAL;
+        whenBox.setGravity(g);
+        if (classic) {
+            clock.setGravity(g);
+            date.setGravity(g);
+            greeting.setGravity(g);
+        }
+        balance.setVisibility(left ? View.GONE : View.VISIBLE);
+        whenBox.setPadding(0, "middle".equals(pos) ? dp(44) : 0, 0, 0);
+        styleClock();
+        showWeather();
+        tick();
+        head.post(this::balanceChips);
+    }
+
+    /** Shows the last weather reading in the widget and the weather line. */
+    private void showWeather() {
+        if (weatherNow == null) weatherNow = Weather.cached(this);
+        Weather.Now n = weatherNow != null && Weather.key(cfg).equals(weatherNow.key) ? weatherNow : null;
+        String city = Weather.city(cfg.get(Config.WEATHER_CITY))[1];
+        widget.setWeather(n, city, cfg);
+        weatherLine.setWeather(n, city, cfg);
+    }
+
+    /** Reads the weather again when the last reading is half an hour old or for another city. */
+    private void refreshWeather() {
+        if (!"on".equals(cfg.get(Config.WEATHER)) || weatherBusy || isDestroyed()) return;
+        if (weatherNow == null) weatherNow = Weather.cached(this);
+        if (!Weather.stale(weatherNow, Weather.key(cfg))) return;
+        weatherBusy = true;
+        Context app = getApplicationContext();
+        // Its own thread: a slow network must not hold up the icons on the io thread.
+        new Thread(() -> {
+            Weather.Now n = Weather.fetch(app, cfg);
+            ui.post(() -> {
+                weatherBusy = false;
+                if (isDestroyed()) return;
+                if (n != null) weatherNow = n;
+                showWeather();
+            });
+        }, "weather").start();
     }
 
     private boolean balancing;
@@ -1474,6 +1547,10 @@ public final class Home extends Activity {
         if (!Profiles.NAMES[0].equals(profile)) greeting.append(" · " + profile);
         Locale locale = Locale.getDefault();
         date.setText(DateFormat.format(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), now));
+        if (widget != null) {
+            widget.tick(now, h24);
+            refreshWeather();
+        }
         if (meter.getVisibility() == View.VISIBLE) {
             meter.update((android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE));
         }
@@ -1661,7 +1738,13 @@ public final class Home extends Activity {
         boolean glass = "glass".equals(cfg.get(Config.CLOCK_STYLE));
         boolean light = Glass.on(cfg) && Glass.light();
         int h = clock.getHeight();
-        if (!glass || h == 0) {
+        int chosen = ClockWidget.colorOf(cfg.get(Config.CLOCK_COLOR), cfg.accent());
+        if (chosen != 0xFFFFFFFF && h > 0) {
+            // N TV Design: Options › Clock colour, glowing a little darker toward the bottom.
+            int bottom = glass ? (chosen & 0x00FFFFFF) | 0x99000000 : chosen;
+            clock.getPaint().setShader(new android.graphics.LinearGradient(0, h * 0.15f, 0, h * 0.9f,
+                    chosen, bottom, android.graphics.Shader.TileMode.CLAMP));
+        } else if (!glass || h == 0) {
             clock.getPaint().setShader(null);
         } else {
             int top = light ? 0xF2202227 : 0xFFFFFFFF, bottom = light ? 0x99202227 : 0x8CFFFFFF;
@@ -1693,6 +1776,7 @@ public final class Home extends Activity {
     /** The glass tiles show what is behind them: redraw after a scroll or a wallpaper move. */
     private void glassMoved() {
         if (dockFx != null && dockFx.active()) apps.scroll.invalidate(); // the dock's glass bar
+        if (widget != null) widget.invalidate(); // the clock's glass
         if (!Glass.on(cfg)) return;
         View f = getCurrentFocus();
         int[] c = f instanceof Tile ? centerOf(f) : null;

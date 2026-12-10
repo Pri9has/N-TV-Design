@@ -16,18 +16,17 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * Options › Layout › Dock. N TV Design's dock: exactly {@link #VISIBLE} icons at a time in a glass
- * bar ({@link DockBar}), either on a smooth arc, the middle highest and both ends gently lower,
- * each icon turned to follow the curve (Options › Dock style › Curved, the default), or in a
- * straight line (Straight). Moving past either end slides the dock one icon along, so the five
- * stay whole and in the order the owner set. The focused icon grows a little, rises, gets a soft
+ * Options › Layout › Dock. N TV Design's dock: the first apps (Options › Apps in the dock, five by
+ * default) and the ••• button for the rest, in a glass bar ({@link DockBar}), either on a smooth
+ * arc, the middle highest and both ends gently lower, each icon turned to follow the curve
+ * (Options › Dock style › Curved, the default), or in a straight line (Straight). The bar is just
+ * as long as its icons, so nothing slides. The focused icon grows a little, rises, gets a soft
  * blue neon glow, and its name floats above it in a frosted bubble.
  *
  * Everything here is transforms on the icons and drawing on top: the strip's layout stays as
  * Home built it, so moving, renaming and hiding apps work as before.
  */
 final class Dock {
-    static final int VISIBLE = 5;
     private static final float FOCUS_SCALE = 1.12f;
     private static final long MS = 170;
 
@@ -65,12 +64,12 @@ final class Dock {
     // ---------------------------------------------------------------- geometry
 
     /**
-     * Sets the dock up for icons of {@code iconSize} with {@code gapSize} between them: the window
-     * of five, the room for the bar, its ends and the focus glow, and the curve. Called by Home
-     * each time it builds the dock. The scroll view gets the size and padding; its strip holds the
-     * icons with half a gap on each side, so one icon is exactly one {@link #slot} wide.
+     * Sets the dock up for {@code count} icons of {@code iconSize} with {@code gapSize} between
+     * them: the bar's length, the room for its ends and the focus glow, and the curve. Called by
+     * Home each time it builds the dock. The scroll view gets the size and padding; its strip holds
+     * the icons with half a gap on each side, so one icon is exactly one {@link #slot} wide.
      */
-    void configure(boolean curvedStyle, int iconSize, int gapSize, int blurLevel) {
+    void configure(boolean curvedStyle, int iconSize, int gapSize, int blurLevel, int count) {
         Context c = strip.getContext();
         active = true;
         curved = curvedStyle;
@@ -81,14 +80,14 @@ final class Dock {
         depth = curved ? iconSize * 0.30f : 0f;
         lift = Ui.dp(c, 7);
         margin = Ui.dp(c, 12);
-        // Each end of the bar: a round cap, then room for its arrow before the first icon.
-        inset = margin + capRadius() + iconSize * 0.28f;
+        // Each end of the bar: a round cap, its middle just outside the first and last icon.
+        inset = margin + capRadius() * 0.55f;
         int side = Math.round(inset);
         int top = Math.round(pad + iconSize * (FOCUS_SCALE - 1) / 2 + lift + Ui.dp(c, 16));
         int bottom = Math.round(depth + pad + Ui.dp(c, 18));
         scroll.setPadding(side, top, side, bottom);
         ViewGroup.LayoutParams lp = scroll.getLayoutParams();
-        int width = VISIBLE * slot + 2 * side;
+        int width = Math.max(1, count) * slot + 2 * side;
         if (lp instanceof LinearLayout.LayoutParams) {
             LinearLayout.LayoutParams ll = (LinearLayout.LayoutParams) lp;
             if (ll.width != width || ll.gravity != android.view.Gravity.CENTER_HORIZONTAL) {
@@ -167,47 +166,20 @@ final class Dock {
         return Math.max(1f, scroll.getWidth() / 2f - margin - capRadius());
     }
 
-    /** True when there are icons beyond the left or right end. */
-    boolean more(boolean right) {
-        if (strip.getChildCount() == 0) return false;
-        int max = Math.max(0, strip.getWidth() - (scroll.getWidth() - scroll.getPaddingLeft() - scroll.getPaddingRight()));
-        int x = scroll.getScrollX();
-        return right ? x < max - 1 : x > 1;
-    }
-
-    /** The arrows sit in the end caps, a little inside the bar. */
-    float arrowX(boolean right) {
-        float x = margin + capRadius() * 0.95f;
-        return right ? scroll.getWidth() - x : x;
-    }
-
     // ---------------------------------------------------------------- sliding
 
     boolean owns(HorizontalScrollView v) {
         return active && v == scroll && slot > 0;
     }
 
-    /**
-     * For the scroll view's own focus scrolling: slide by whole icons so the focused one is in the
-     * window of five, moving only when the focus would leave it.
-     */
+    /** The whole dock fits its bar, so its scroll view never scrolls. */
     int scrollDelta(Rect r) {
-        int count = strip.getChildCount();
-        if (count <= VISIBLE) return -scroll.getScrollX();
-        int index = Math.round((r.left - strip.getLeft()) / (float) slot);
-        int first = Math.round(scroll.getScrollX() / (float) slot);
-        if (index < first) first = index;
-        else if (index > first + VISIBLE - 1) first = index - VISIBLE + 1;
-        first = Math.max(0, Math.min(count - VISIBLE, first));
-        return first * slot - scroll.getScrollX();
+        return -scroll.getScrollX();
     }
 
     // ---------------------------------------------------------------- the icons
 
-    /**
-     * Places every icon for the scroll position: on the curve (or the straight line), turned with
-     * it, grown for the focus, and faded out once it slides past the window of five.
-     */
+    /** Places every icon on the curve (or the straight line), turned with it, grown for the focus. */
     void update() {
         if (!active || slot == 0) return;
         int n = strip.getChildCount();
@@ -225,13 +197,9 @@ final class Dock {
             v.setRotation(curved ? (float) Math.toDegrees(Math.atan(2 * depth * t / half)) * 0.85f : 0f);
             v.setScaleX(s);
             v.setScaleY(s);
-            float off = Math.abs(cx - middle) / slot; // icons from the middle
-            float a = 1f - Math.max(0f, off - (VISIBLE / 2f - 0.45f)) / 0.6f;
-            v.setAlpha(Math.max(0f, Math.min(1f, a)));
         }
         glow.target(focused, level);
         placeCallout();
-        scroll.invalidate(); // the bar's arrows
     }
 
     /** Grows and lights {@code view}, a child of the strip, and names it above. */

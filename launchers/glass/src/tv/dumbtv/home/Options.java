@@ -239,6 +239,7 @@ public final class Options extends Activity {
     private void appearance() {
         list(Config.LAYOUT, R.array.desc_layout);
         dockStyle();
+        dockSize();
         glassBlur();
         step(Config.DOCK_APPS, R.string.desc_dock_apps);
         list(Config.TILE_STYLE, R.array.desc_tile_style);
@@ -282,11 +283,145 @@ public final class Options extends Activity {
         action(getString(R.string.inputs_on_home), 0, () -> pick(Catalog.INPUTS));
     }
 
+    /** N TV Design: Clock & weather. The look, colour, position and size, the weather, then the clock. */
     private void clock() {
+        list(Config.CLOCK_WIDGET, R.array.desc_clock_widget);
+        colours();
+        step(Config.CLOCK_POS, R.string.desc_clock_pos);
+        step(Config.CLOCK_SIZE, 0);
+        section(R.string.sec_weather);
+        step(Config.WEATHER, R.string.desc_weather);
+        step(Config.WEATHER_CITY, 0);
+        step(Config.WEATHER_UNIT, 0);
+        section(R.string.sec_clock);
         step(Config.CLOCK, 0);
         step(Config.CLOCK_STYLE, R.string.desc_clock_style);
         step(Config.GREETING, R.string.desc_greeting);
         step(Config.MEMORY, 0);
+    }
+
+    /**
+     * N TV Design: Options › Clock colour. Round swatches in rows; the focused one grows with a white
+     * ring, the chosen one has a tick, and the line above names the colour. Saved on OK.
+     */
+    private void colours() {
+        TextView name = Ui.text(this, 12, Ui.FAINT, Ui.MEDIUM);
+        name.setLetterSpacing(0.12f);
+        name.setPadding(dp(18), dp(18), 0, dp(8));
+        content.addView(name);
+        Runnable label = () -> name.setText((getString(R.string.clock_colour) + " · "
+                + Text.name(this, Config.CLOCK_COLOR, cfg.get(Config.CLOCK_COLOR))).toUpperCase(java.util.Locale.ROOT));
+        refreshers.add(label);
+        int perRow = 9;
+        LinearLayout row = null;
+        for (int i = 0; i < ClockWidget.COLOR_KEYS.length; i++) {
+            if (i % perRow == 0) {
+                row = new LinearLayout(this);
+                row.setPadding(dp(14), dp(2), 0, dp(8));
+                content.addView(row, new LinearLayout.LayoutParams(MATCH, WRAP));
+            }
+            String key = ClockWidget.COLOR_KEYS[i];
+            int c = ClockWidget.colorOf(key, cfg.accent());
+            ImageView sw = new ImageView(this);
+            sw.setFocusable(true);
+            sw.setClickable(true);
+            int pad = dp(11);
+            sw.setPadding(pad, pad, pad, pad);
+            StateListDrawable bg = new StateListDrawable();
+            android.graphics.drawable.GradientDrawable on = new android.graphics.drawable.GradientDrawable();
+            on.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            on.setColor(c);
+            on.setStroke(dp(3), 0xFFFFFFFF);
+            android.graphics.drawable.GradientDrawable off = new android.graphics.drawable.GradientDrawable();
+            off.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            off.setColor(c);
+            off.setStroke(Math.max(1, dp(1)), 0x40FFFFFF);
+            bg.addState(new int[] {android.R.attr.state_focused}, on);
+            bg.addState(new int[0], off);
+            sw.setBackground(bg);
+            int lum = (((c >> 16) & 0xFF) * 3 + ((c >> 8) & 0xFF) * 6 + (c & 0xFF)) / 10;
+            sw.setImageDrawable(new Glyph(Glyph.CHECK, lum > 150 ? INK : 0xFFFFFFFF));
+            sw.setContentDescription(ClockWidget.COLOR_NAMES[i]);
+            sw.setOnClickListener(v -> {
+                cfg.set(Config.CLOCK_COLOR.key, key);
+                refresh();
+            });
+            sw.setOnFocusChangeListener((v, has) -> {
+                v.animate().scaleX(has ? 1.18f : 1f).scaleY(has ? 1.18f : 1f).setDuration(120).start();
+                if (has) name.setText((getString(R.string.clock_colour) + " · "
+                        + ClockWidget.COLOR_NAMES[ClockWidget.colorIndex(key)]).toUpperCase(java.util.Locale.ROOT));
+                else label.run();
+            });
+            refreshers.add(() -> sw.setImageAlpha(key.equals(cfg.get(Config.CLOCK_COLOR)) ? 255 : 0));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(42), dp(42));
+            lp.rightMargin = dp(12);
+            row.addView(sw, lp);
+        }
+    }
+
+    /**
+     * N TV Design: Options › Dock size. A slider from the smallest icons (48 dp) to the largest
+     * (96 dp), with a picture of the dock at that size. Saved at once.
+     */
+    private void dockSize() {
+        LinearLayout card = card();
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.NO_GRAVITY);
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setDuplicateParentStateEnabled(true);
+        top.addView(twoLines(Text.title(this, Config.DOCK_SIZE), getString(R.string.desc_dock_size)),
+                new LinearLayout.LayoutParams(0, WRAP, 1f));
+        TextView value = Ui.text(this, 16, Ui.MUTED, Ui.MEDIUM);
+        value.setDuplicateParentStateEnabled(true);
+        value.setTextColor(inked(Ui.MUTED));
+        top.addView(value);
+        card.addView(top);
+        Slider slider = new Slider(this);
+        slider.setSteps(6);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(MATCH, dp(26));
+        sl.topMargin = dp(10);
+        card.addView(slider, sl);
+        DockPreview preview = new DockPreview(!"straight".equals(cfg.get(Config.DOCK_STYLE)),
+                getResources().getDisplayMetrics().density);
+        ImageView picture = new ImageView(this);
+        picture.setImageDrawable(preview);
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(MATCH, dp(96));
+        pl.topMargin = dp(8);
+        card.addView(picture, pl);
+        card.setOnClickListener(v -> stepSize(1, true));
+        card.setOnKeyListener((v, code, e) -> {
+            if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
+            if (code == KeyEvent.KEYCODE_DPAD_LEFT) return stepSize(-1, false);
+            if (code == KeyEvent.KEYCODE_DPAD_RIGHT) return stepSize(1, false);
+            return false;
+        });
+        card.setOnFocusChangeListener((v, has) -> slider.setFocusedLook(has));
+        refreshers.add(() -> {
+            int level = sizeLevel();
+            value.setText(Text.name(this, Config.DOCK_SIZE, Integer.toString(level)) + " · " + (40 + 8 * level) + " dp");
+            slider.setLevel(level - 1);
+            preview.setCurved(!"straight".equals(cfg.get(Config.DOCK_STYLE)));
+            preview.setIconScale(0.62f + 0.095f * level);
+        });
+        content.addView(card);
+    }
+
+    private int sizeLevel() {
+        try {
+            return Math.max(1, Math.min(7, Integer.parseInt(cfg.get(Config.DOCK_SIZE))));
+        } catch (NumberFormatException e) {
+            return 3;
+        }
+    }
+
+    private boolean stepSize(int by, boolean wrap) {
+        int next = sizeLevel() + by;
+        if (wrap && next > 7) next = 1;
+        next = Math.max(1, Math.min(7, next));
+        cfg.set(Config.DOCK_SIZE.key, Integer.toString(next));
+        refresh();
+        return true;
     }
 
     private void advanced() {
@@ -454,12 +589,17 @@ public final class Options extends Activity {
         private final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final android.graphics.Paint knob = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final android.graphics.RectF r = new android.graphics.RectF();
-        private int level;
+        private int level, steps = 10;
         private boolean lit;
 
         Slider(Context c) {
             super(c);
             knob.setColor(0xFFFFFFFF);
+        }
+
+        void setSteps(int n) {
+            steps = Math.max(1, n);
+            invalidate();
         }
 
         void setLevel(int l) {
@@ -479,13 +619,13 @@ public final class Options extends Activity {
             track.setColor(lit ? 0x33000000 : 0x33FFFFFF);
             r.set(left, cy - bar / 2, right, cy + bar / 2);
             c.drawRoundRect(r, bar / 2, bar / 2, track);
-            float x = left + (right - left) * level / 10f;
+            float x = left + (right - left) * level / (float) steps;
             fill.setShader(new android.graphics.LinearGradient(left, 0, Math.max(left + 1, x), 0,
                     0xFF3D7BFF, 0xFF8A5CFF, android.graphics.Shader.TileMode.CLAMP));
             r.set(left, cy - bar / 2, Math.max(left + bar, x), cy + bar / 2);
             c.drawRoundRect(r, bar / 2, bar / 2, fill);
-            for (int i = 0; i <= 10; i++) {
-                float tx = left + (right - left) * i / 10f;
+            for (int i = 0; i <= steps; i++) {
+                float tx = left + (right - left) * i / (float) steps;
                 track.setColor(lit ? 0x40000000 : 0x40FFFFFF);
                 c.drawCircle(tx, cy + bar * 1.6f, bar * 0.18f, track);
             }

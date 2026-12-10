@@ -58,6 +58,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -298,6 +300,25 @@ data class FilesState(
     val busy get() = items.any { it.status == SendStatus.SENDING || it.status == SendStatus.WAITING }
 }
 
+/** N TV Design: one free wallpaper from Lorem Picsum (photos from Unsplash): its id and photographer. */
+data class WebWall(val id: String, val author: String)
+
+/** N TV Design: the Wallpapers screen. */
+data class WallState(
+    /** Whether the glass home screen is on the TV (null while checking). */
+    val installed: Boolean? = null,
+    /** The wallpapers N TV Design keeps on the TV, in the order the home screen shows them. */
+    val names: List<String> = emptyList(),
+    val thumbs: Map<String, androidx.compose.ui.graphics.ImageBitmap> = emptyMap(),
+    /** What is running now, e.g. "Sending 1 of 3…"; null when nothing is. */
+    val busy: String? = null,
+    val message: String? = null,
+    val web: List<WebWall> = emptyList(),
+    val webPage: Int = 0,
+    val webLoading: Boolean = false,
+    val webError: Boolean = false,
+)
+
 data class UiState(
     val wizard: Wizard = Wizard(),
     val connect: ConnectState = ConnectState.Scanning(),
@@ -318,6 +339,7 @@ data class UiState(
     val online: Set<String> = emptySet(),
     val remote: RemoteState = RemoteState(),
     val files: FilesState = FilesState(),
+    val walls: WallState = WallState(),
     val check: CheckState = CheckState(),
     val space: SpaceState = SpaceState(),
     val ads: AdsState = AdsState(),
@@ -405,6 +427,7 @@ class WizardViewModel(
             Step.REVIEW -> if (from == Step.HUB) snapshot?.let(::prepareReview)
             Step.REMOTE -> enterRemote()
             Step.SEND_FILES -> enterFiles()
+            Step.WALLPAPERS -> enterWallpapers()
             Step.CHECK -> recheck()
             Step.SPACE -> enterSpace()
             Step.ADS -> enterAds()
@@ -441,6 +464,7 @@ class WizardViewModel(
     fun openTidy() = wizard(WizardEvent.OpenTidy)
     fun openRemote() = wizard(WizardEvent.OpenRemote)
     fun openFiles() = wizard(WizardEvent.OpenFiles)
+    fun openWallpapers() = wizard(WizardEvent.OpenWallpapers)
     fun openHomeScreen() = wizard(WizardEvent.OpenHomeScreen)
     fun openRestore() = wizard(WizardEvent.OpenRestore)
     fun toHub() = wizard(WizardEvent.ToHub)
@@ -997,6 +1021,177 @@ class WizardViewModel(
             else -> ("Not installed: " + out.lineSequence().lastOrNull { it.isNotBlank() }.orEmpty().take(120)) to false
         }
         setItem(id) { it.copy(installNote = note, installOk = ok) }
+    }
+
+    // ------------------------------------------------------------------ N TV Design: wallpapers
+
+    private fun setWalls(f: (WallState) -> WallState) = _ui.update { it.copy(walls = f(it.walls)) }
+
+    /** Runs a command on the TV, reconnecting once if needed; null when the TV can't be reached. */
+    private suspend fun tvRun(command: String): String? = runCatching {
+        val s = shell ?: if (reconnect()) shell else null
+        s?.let { tvLock.withLock { it.run(command) } }
+    }.getOrNull()
+
+    private fun enterWallpapers() {
+        setWalls { it.copy(message = null) }
+        viewModelScope.launch {
+            val installed = tvRun(dev.tidytv.core.ops.Walls.INSTALLED)?.contains("package:")
+            setWalls { it.copy(installed = installed) }
+            if (installed == true) listWalls()
+        }
+        if (_ui.value.walls.web.isEmpty()) moreWebWalls()
+    }
+
+    /** Reads the wallpapers on the TV, then fetches small pictures of the new ones. */
+    private suspend fun listWalls() {
+        val out = tvRun(dev.tidytv.core.ops.Walls.LIST) ?: return
+        val names = dev.tidytv.core.ops.Walls.parse(out)
+        setWalls { w -> w.copy(names = names, thumbs = w.thumbs.filterKeys { it in names }) }
+        for (n in names) {
+            if (_ui.value.walls.thumbs.containsKey(n)) continue
+            val bytes = runCatching {
+                val s = shell ?: return@runCatching null
+                tvLock.withLock { s.pull(dev.tidytv.core.ops.Walls.path(n)) }
+            }.getOrNull() ?: continue
+            val thumb = withContext(Dispatchers.Default) { thumbOf(bytes) } ?: continue
+            setWalls { it.copy(thumbs = it.thumbs + (n to thumb)) }
+        }
+    }
+
+    private fun thumbOf(bytes: ByteArray): androidx.compose.ui.graphics.ImageBitmap? = runCatching {
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= 320) sample *= 2
+        val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
+    }.getOrNull()
+
+    /**
+     * Puts pictures from the phone (or the internet) on the TV as wallpapers, the last one first,
+     * and shows it on the home screen at once. Each is a JPEG already sized for a TV.
+     */
+    fun addWallpapers(pictures: List<Pair<String, ByteArray>>) {
+        if (pictures.isEmpty() || _ui.value.walls.busy != null) return
+        viewModelScope.launch {
+            var sent = 0
+            for ((i, pic) in pictures.withIndex()) {
+                setWalls { it.copy(busy = "Sending ${i + 1} of ${pictures.size}…", message = null) }
+                val name = dev.tidytv.core.ops.Walls.newName(System.currentTimeMillis() + i * 1000L, pic.first)
+                val ok = runCatching {
+                    val s = shell ?: if (reconnect()) shell else null
+                    s ?: error("no TV")
+                    tvLock.withLock {
+                        s.run("mkdir -p ${dev.tidytv.core.ops.Walls.DIR}")
+                        s.push(pic.second, dev.tidytv.core.ops.Walls.path(name))
+                    }
+                }.isSuccess
+                if (ok) sent++
+                trace.line("wallpaper push ${pic.second.size} bytes: $ok")
+            }
+            if (sent > 0) showNewest()
+            listWalls()
+            setWalls {
+                it.copy(busy = null, message = when {
+                    sent == 0 -> "Couldn't send. Check that the TV is on and connected, then try again."
+                    sent == 1 -> "Added. It's on your TV's home screen now."
+                    else -> "Added $sent wallpapers. The last one is on your TV's home screen now."
+                })
+            }
+        }
+    }
+
+    /** Tells the glass home screen to show the first wallpaper, and brings it to the front. */
+    private suspend fun showNewest() {
+        runCatching {
+            val s = shell ?: return
+            tvLock.withLock {
+                s.push(dev.tidytv.core.ops.Walls.conf(System.currentTimeMillis()).toByteArray(), dev.tidytv.core.ops.Walls.CONF)
+                s.run(dev.tidytv.core.ops.Walls.SHOW_HOME)
+            }
+        }
+    }
+
+    /** Shows a wallpaper already on the TV: it gets a newest-first name, then the home screen shows it. */
+    fun useWallpaper(name: String) {
+        if (_ui.value.walls.busy != null) return
+        viewModelScope.launch {
+            setWalls { it.copy(busy = "Setting wallpaper…", message = null) }
+            val base = name.removePrefix("00-").replace(Regex("^\\d{10}-"), "")
+            val next = dev.tidytv.core.ops.Walls.newName(System.currentTimeMillis(), base)
+            val ok = tvRun(dev.tidytv.core.ops.Walls.rename(name, next)) != null
+            if (ok) {
+                setWalls { w -> w.copy(thumbs = w.thumbs[name]?.let { w.thumbs + (next to it) } ?: w.thumbs) }
+                showNewest()
+            }
+            listWalls()
+            setWalls { it.copy(busy = null, message = if (ok) "It's on your TV's home screen now." else "Couldn't reach the TV.") }
+        }
+    }
+
+    fun deleteWallpaper(name: String) {
+        if (_ui.value.walls.busy != null) return
+        viewModelScope.launch {
+            tvRun(dev.tidytv.core.ops.Walls.delete(name))
+            listWalls()
+        }
+    }
+
+    /** The next page of free wallpapers from Lorem Picsum, landscape ones only. */
+    fun moreWebWalls() {
+        if (_ui.value.walls.webLoading) return
+        val page = _ui.value.walls.webPage + 1
+        setWalls { it.copy(webLoading = true, webError = false) }
+        viewModelScope.launch {
+            val found = withContext(Dispatchers.IO) {
+                runCatching {
+                    val body = httpGet("https://picsum.photos/v2/list?page=$page&limit=30").toString(Charsets.UTF_8)
+                    val arr = org.json.JSONArray(body)
+                    (0 until arr.length()).mapNotNull { i ->
+                        val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                        val id = o.optString("id").takeIf { it.isNotEmpty() && it.all(Char::isDigit) } ?: return@mapNotNull null
+                        if (o.optInt("width", 16) < o.optInt("height", 9)) return@mapNotNull null
+                        WebWall(id, o.optString("author", "Unsplash"))
+                    }
+                }.getOrNull()
+            }
+            setWalls {
+                if (found == null) it.copy(webLoading = false, webError = true)
+                else it.copy(webLoading = false, webPage = page, web = it.web + found.filter { f -> it.web.none { w -> w.id == f.id } })
+            }
+        }
+    }
+
+    /** Downloads one free wallpaper at TV size and puts it on the TV. */
+    fun sendWebWall(w: WebWall) {
+        if (_ui.value.walls.busy != null) return
+        viewModelScope.launch {
+            setWalls { it.copy(busy = "Downloading…", message = null) }
+            val bytes = withContext(Dispatchers.IO) {
+                runCatching { httpGet("https://picsum.photos/id/${w.id}/1920/1080.jpg") }.getOrNull()
+            }
+            setWalls { it.copy(busy = null) }
+            if (bytes == null || bytes.size < 1000) {
+                setWalls { it.copy(message = "Couldn't download it. Check the phone's internet and try again.") }
+                return@launch
+            }
+            addWallpapers(listOf("${w.author}-${w.id}.jpg" to bytes))
+        }
+    }
+
+    private fun httpGet(url: String): ByteArray {
+        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        c.connectTimeout = 10_000
+        c.readTimeout = 20_000
+        c.instanceFollowRedirects = true
+        c.setRequestProperty("User-Agent", "N-TV-Design")
+        try {
+            if (c.responseCode !in 200..299) error("HTTP ${c.responseCode}")
+            return c.inputStream.use { it.readBytes() }
+        } finally {
+            c.disconnect()
+        }
     }
 
     /** Skips a file that hasn't started yet. */

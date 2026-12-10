@@ -129,8 +129,8 @@ final class Config {
     static final Choice WATCH = new Choice("watch", "Continue Watching", "on",
             new String[] {"on", "off"}, new String[] {"Shown", "Hidden"});
     /** Layout › Dock: how many apps sit in the dock; the rest open from its ••• icon. */
-    static final Choice DOCK_APPS = new Choice("dock_apps", "Apps in the dock", "8",
-            new String[] {"6", "8", "10", "all"}, new String[] {"6", "8", "10", "All"});
+    static final Choice DOCK_APPS = new Choice("dock_apps", "Apps in the dock", "5",
+            new String[] {"5", "6", "8", "10", "all"}, new String[] {"5", "6", "8", "10", "All"});
     /** The big clock's look, and the greeting above it. */
     static final Choice CLOCK_STYLE = new Choice("clock_style", "Clock style", "glass",
             new String[] {"glass", "plain"}, new String[] {"Glass", "Plain"});
@@ -157,6 +157,25 @@ final class Config {
     static final Choice DOCK_BLUR = new Choice("dock_blur", "Glass blur", "5",
             new String[] {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"},
             new String[] {"0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%"});
+    /** N TV Design: the dock's icon size, from 48 dp to 96 dp (see Home.dockSize). */
+    static final Choice DOCK_SIZE = new Choice("dock_size", "Dock size", "3",
+            new String[] {"1", "2", "3", "4", "5", "6", "7"},
+            new String[] {"Smallest", "Smaller", "Small", "Medium", "Large", "Larger", "Largest"});
+    /** N TV Design: the clock and weather's look (see ClockWidget); Classic is dumbtv's big clock. */
+    static final Choice CLOCK_WIDGET = new Choice("clock_widget", "Clock & weather style", "pill",
+            new String[] {"pill", "card", "minimal", "classic"},
+            new String[] {"Glass pill", "Glass card", "Minimal", "Classic big clock"});
+    static final Choice CLOCK_POS = new Choice("clock_pos", "Position", "left",
+            new String[] {"left", "center", "middle"}, new String[] {"Top left", "Top center", "Middle"});
+    static final Choice CLOCK_SIZE = new Choice("clock_size", "Size", "m",
+            new String[] {"s", "m", "l"}, new String[] {"Small", "Medium", "Large"});
+    static final Choice CLOCK_COLOR = new Choice("clock_color", "Clock colour", "white",
+            ClockWidget.COLOR_KEYS, ClockWidget.COLOR_NAMES);
+    static final Choice WEATHER = new Choice("weather", "Weather", "on",
+            new String[] {"on", "off"}, new String[] {"Shown", "Hidden"});
+    static final Choice WEATHER_CITY = new Choice("weather_city", "City", "dhaka", Weather.keys(), Weather.names());
+    static final Choice WEATHER_UNIT = new Choice("weather_unit", "Temperature", "c",
+            new String[] {"c", "f"}, new String[] {"°C", "°F"});
     /** N TV Design: the remote button that opens Recent apps from any app (see RecentKey). */
     static final Choice RECENT_KEY = new Choice("recent_key", "Recent apps button", "recents",
             new String[] {"off", "recents", "info", "guide", "red", "green", "yellow", "blue", "bookmark", "learned"},
@@ -164,7 +183,8 @@ final class Config {
                     "The button you set"});
     /** The key code Options › Set Recent apps button saved, for RECENT_KEY "learned". */
     static final String RECENT_KEYCODE = "recent_keycode";
-    static final Choice[] CHOICES = {ACCENT, TILES, LAYOUT, POSITION, ORDER, ALL_APPS, LABELS, CLOCK, MEMORY, INPUTS, SWITCH, BACKGROUND, DIM, ROTATE, LOCK, TILE_STYLE, THEME, MOTION, BACKDROP, WATCH, DOCK_APPS, CLOCK_STYLE, GREETING, CHIPS, LIBRARY, RECENT_KEY, DOCK_STYLE, DOCK_BLUR};
+    static final Choice[] CHOICES = {ACCENT, TILES, LAYOUT, POSITION, ORDER, ALL_APPS, LABELS, CLOCK, MEMORY, INPUTS, SWITCH, BACKGROUND, DIM, ROTATE, LOCK, TILE_STYLE, THEME, MOTION, BACKDROP, WATCH, DOCK_APPS, CLOCK_STYLE, GREETING, CHIPS, LIBRARY, RECENT_KEY, DOCK_STYLE, DOCK_BLUR, DOCK_SIZE,
+            CLOCK_WIDGET, CLOCK_POS, CLOCK_SIZE, CLOCK_COLOR, WEATHER, WEATHER_CITY, WEATHER_UNIT};
 
     /** Folder of wallpapers, next to home.conf, that Background › Image file rotates through. */
     static final String WALLPAPERS = "wallpapers";

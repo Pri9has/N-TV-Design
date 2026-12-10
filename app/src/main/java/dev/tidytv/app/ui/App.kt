@@ -26,6 +26,7 @@ import dev.tidytv.app.ui.screens.CheckScreen
 import dev.tidytv.app.ui.screens.RescueScreen
 import dev.tidytv.app.ui.screens.RemoteScreen
 import dev.tidytv.app.ui.screens.SendFilesScreen
+import dev.tidytv.app.ui.screens.WallpapersScreen
 import dev.tidytv.core.ops.isOff
 import dev.tidytv.core.ops.offByUs
 import dev.tidytv.app.ui.screens.GetReadyScreen
@@ -145,8 +146,13 @@ private fun StepScreen(step: Step, s: UiState, vm: WizardViewModel?, onShareLogs
         Step.HUB -> HubScreen(
             s.tv, s.done.records.offByUs().count { !dev.tidytv.core.lists.Launchers.isHomeApp(it) }, s.wizard.kind == dev.tidytv.core.flow.TvKind.FIRE_TV,
             { vm?.openTidy() }, { vm?.openRemote() }, { vm?.openFiles() }, { vm?.openHomeScreen() }, { vm?.openRestore() }, { vm?.back() }, { vm?.openCheck() }, { vm?.openSpace() }, { vm?.openAds() }, { vm?.openApps() }, s.hubFacts,
+            onWallpapers = { vm?.openWallpapers() },
         )
         Step.REMOTE -> RemoteScreen(s.remote, s.tv?.title, { vm?.press(it) }, { vm?.type(it) }, { vm?.launchApp(it) }, { vm?.dismissRemoteMessage() }, { vm?.toHub() }, { vm?.togglePin(it) }, { p, d -> vm?.movePin(p, d) }, { vm?.takeScreenshot() })
+        Step.WALLPAPERS -> WallpapersScreen(
+            s.walls, s.tv?.title, { vm?.addWallpapers(it) }, { vm?.sendWebWall(it) }, { vm?.moreWebWalls() },
+            { vm?.useWallpaper(it) }, { vm?.deleteWallpaper(it) }, { vm?.toHub() },
+        )
         Step.SEND_FILES -> SendFilesScreen(s.files, s.tv?.title, { vm?.sendFiles(it) }, { vm?.cancelFile(it) }, { vm?.retryFile(it) }, { vm?.toHub() }, { vm?.setSendFolder(it) })
         Step.UNSUPPORTED -> UnsupportedScreen { vm?.back() }
         Step.GET_READY -> GetReadyScreen(s.wizard.kind, s.wizard.mode) { vm?.ready() }

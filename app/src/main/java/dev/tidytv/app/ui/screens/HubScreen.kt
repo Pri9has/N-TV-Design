@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.SettingsRemote
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Icon
 import androidx.compose.ui.unit.dp
 import dev.tidytv.app.TvSummary
@@ -70,12 +71,14 @@ fun HubScreen(
     onAds: () -> Unit = {},
     onApps: () -> Unit = {},
     facts: dev.tidytv.app.HubFacts = dev.tidytv.app.HubFacts(),
+    onWallpapers: () -> Unit = {},
 ) {
     val items = buildList {
         add(HubItem(Icons.Rounded.CleaningServices, "Tidy up", Tidy.Blue, Color.White, if (appsOff > 0) "$appsOff off" else null, onTidy))
         add(HubItem(Icons.Rounded.SettingsRemote, "Remote", Tidy.Purple, Color.White, onClick = onRemote))
         add(HubItem(Icons.Rounded.Upload, "Send files", Tidy.Orange, Color.White, onClick = onFiles))
         if (!fireTv) add(HubItem(Icons.Rounded.Home, "Home screen", Tidy.Green, Color.White, onClick = onHomeScreen))
+        if (!fireTv) add(HubItem(Icons.Rounded.Wallpaper, "Wallpapers", Tidy.Purple, Color.White, onClick = onWallpapers))
         add(HubItem(Icons.Rounded.Apps, "Apps", Tidy.Blue, Color.White, onClick = onApps))
         add(HubItem(Icons.Rounded.TaskAlt, "Check my TV", Tidy.Yellow, Tidy.Ink, onClick = onCheck))
         add(HubItem(Icons.Rounded.Storage, "Free up space", Tidy.Green, Color.White, onClick = onSpace))

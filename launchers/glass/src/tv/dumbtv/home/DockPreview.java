@@ -27,6 +27,7 @@ final class DockPreview extends Drawable {
     private final float unit;
     private boolean curved;
     private int blur = -1;
+    private float iconScale = 1f;
 
     DockPreview(boolean curved, float unit) {
         this.curved = curved;
@@ -36,6 +37,12 @@ final class DockPreview extends Drawable {
 
     void setCurved(boolean on) {
         curved = on;
+        invalidateSelf();
+    }
+
+    /** Icons this much bigger or smaller than usual, for Options › Dock size. */
+    void setIconScale(float s) {
+        iconScale = s;
         invalidateSelf();
     }
 
@@ -61,7 +68,7 @@ final class DockPreview extends Drawable {
         c.drawRect(r, paint);
         paint.setShader(null);
         // The band: a stadium, its edges raised in the middle when curved.
-        float icon = Math.min(h * 0.34f, w / 9f);
+        float icon = Math.min(h * 0.34f, w / 9f) * iconScale;
         float bandH = icon * 1.45f, rad = bandH / 2f;
         float left = b.left + w * 0.06f, right = b.right - w * 0.06f, mid = (left + right) / 2f;
         float depth = curved ? icon * 0.42f : 0f;

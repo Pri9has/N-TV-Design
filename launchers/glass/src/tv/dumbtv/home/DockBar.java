@@ -19,8 +19,7 @@ import android.view.View;
  * symmetrical arc whose middle sits highest (Curved) or a rounded straight bar (Straight). Either
  * way it is translucent glass: the wallpaper behind it, blurred as much as Options › Glass blur
  * says ({@link Glass#dockFrost}), a light frost, a soft reflection along the top, a blue and violet
- * rim with a faint outer glow, a blue light along the bottom middle, and an arrow at each end
- * when more icons wait beyond it. Its geometry comes from {@link Dock}, so bar and icons match.
+ * rim with a faint outer glow, and a blue light along the bottom middle. Its geometry comes from {@link Dock}, so bar and icons match.
  */
 final class DockBar extends Drawable {
     private static final int BLUE = 0xFF3D7BFF, VIOLET = 0xFF8A5CFF, SKY = 0xFF6FB2FF;
@@ -35,17 +34,12 @@ final class DockBar extends Drawable {
     private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint light = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint arrow = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path chevron = new Path();
 
     DockBar(View owner, Dock dock) {
         this.owner = owner;
         this.dock = dock;
         rim.setStyle(Paint.Style.STROKE);
         halo.setStyle(Paint.Style.STROKE);
-        arrow.setStyle(Paint.Style.STROKE);
-        arrow.setStrokeCap(Paint.Cap.ROUND);
-        arrow.setStrokeJoin(Paint.Join.ROUND);
     }
 
     /**
@@ -118,22 +112,6 @@ final class DockBar extends Drawable {
         float y = bottom - 1.2f * unit;
         canvas.drawLine(mid - (right - left) * 0.18f, y, mid + (right - left) * 0.18f, y, rim);
 
-        // An arrow in each end cap while more icons wait that way.
-        arrow.setStrokeWidth(2.4f * unit);
-        float size = h * 0.14f;
-        for (boolean toRight : new boolean[] {false, true}) {
-            float ax = dock.arrowX(toRight);
-            float t = Math.max(-1f, Math.min(1f, (ax - (getBounds().left + getBounds().right) / 2f) / dock.halfSpan()));
-            float ay = dock.apexY() + depth * t * t;
-            arrow.setColor(lightGlass ? 0xFF16171A : 0xFFFFFFFF);
-            arrow.setAlpha(dock.more(toRight) ? 235 : 70);
-            chevron.reset();
-            float dir = toRight ? 1f : -1f;
-            chevron.moveTo(ax - dir * size * 0.5f, ay - size);
-            chevron.lineTo(ax + dir * size * 0.5f, ay);
-            chevron.lineTo(ax - dir * size * 0.5f, ay + size);
-            canvas.drawPath(chevron, arrow);
-        }
     }
 
     @Override
