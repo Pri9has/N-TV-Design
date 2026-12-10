@@ -269,7 +269,11 @@ public final class Guard extends AccessibilityService {
         }
         int want = RecentKey.code(Config.get(this));
         if (want == 0 || code != want) return false;
-        if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()) Recents.toggle(this);
+        // Pressed: Recent apps. Held for Home.HOLD_MS while the child lock is on: the lock goes off.
+        if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()) {
+            boolean held = e.getEventTime() - e.getDownTime() >= Home.HOLD_MS;
+            if (!held || !Home.unlock(this)) Recents.toggle(this);
+        }
         return true;
     }
 

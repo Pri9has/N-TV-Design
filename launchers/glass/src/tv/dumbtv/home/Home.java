@@ -56,6 +56,8 @@ import java.util.concurrent.Future;
 public final class Home extends Activity {
     /** How long Menu is held to open Options while the child lock is on. */
     static final long UNLOCK_MS = 3000;
+    /** How long the Recent apps button is held to turn the child lock off. */
+    static final long HOLD_MS = 2000;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
     private static final String APPSTORE = "com.amazon.venezia";
@@ -514,6 +516,42 @@ public final class Home extends Activity {
     }
 
     @Override
+    public boolean onKeyUp(int code, KeyEvent e) {
+        if (!Guard.on() && code == RecentKey.code(cfg) && code != 0) {
+            if (!e.isCanceled()) {
+                if (e.getEventTime() - e.getDownTime() >= HOLD_MS && locked()) {
+                    unlock(this);
+                    apply();
+                } else if (!locked()) {
+                    Recents.toggle(this);
+                }
+            }
+            return true;
+        }
+        return super.onKeyUp(code, e);
+    }
+
+    /**
+     * Holding the Recent apps button turns the child lock off, from the home screen or, through
+     * {@link Guard}, from any app. Returns false when the lock was already off.
+     */
+    static boolean unlock(Context c) {
+        Config cfg = Config.get(c);
+        if (!"on".equals(cfg.get(Config.LOCK))) return false;
+        cfg.set(Config.LOCK.key, "off");
+        Toast.makeText(c.getApplicationContext(), R.string.lock_off, Toast.LENGTH_LONG).show();
+        // A home screen in front shows Options and Settings again: onNewIntent applies the change.
+        if (inFront && !(c instanceof Home)) {
+            try {
+                c.startActivity(new Intent(c, Home.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException ignored) {
+                // The next return home applies it.
+            }
+        }
+        return true;
+    }
+
+    @Override
     public boolean onKeyDown(int code, KeyEvent e) {
         if (code == KeyEvent.KEYCODE_MENU && locked()) {
             // Repeats keep arriving while the button is held; the first one past the hold opens it.
@@ -536,11 +574,9 @@ public final class Home extends Activity {
             }
             return true;
         }
-        // The Recent apps button, when Guard isn't on to catch it in every app.
-        if (!Guard.on() && code == RecentKey.code(cfg) && code != 0 && !locked()) {
-            if (e.getRepeatCount() == 0) Recents.toggle(this);
-            return true;
-        }
+        // The Recent apps button, when Guard isn't on to catch it in every app: answered when it
+        // is let go (onKeyUp), since holding it turns the child lock off.
+        if (!Guard.on() && code == RecentKey.code(cfg) && code != 0) return true;
         if (code == KeyEvent.KEYCODE_MENU) {
             View f = getCurrentFocus();
             if (f instanceof Tile) menu((Tile) f);

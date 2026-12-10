@@ -155,7 +155,7 @@ fun WallpapersScreen(
 
         if (s.installed == true) {
             Text("Child lock", style = MaterialTheme.typography.titleMedium, color = Tidy.Ink)
-            Body("Child lock hides Options and Settings on the TV's home screen. To open Options on the TV, hold ☰ Menu on the remote for 3 seconds (newer home screens also take 5 quick presses). If that does nothing on your remote, turn the lock off from here.")
+            Body("Child lock hides Options and Settings on the TV's home screen. On the TV, hold your Recent apps button for 2 seconds to turn it off. Or turn it off from here.")
             TextLink("Turn off child lock", { if (ready) onUnlock() })
         }
     }
