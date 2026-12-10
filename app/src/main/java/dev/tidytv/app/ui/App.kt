@@ -152,6 +152,7 @@ private fun StepScreen(step: Step, s: UiState, vm: WizardViewModel?, onShareLogs
         Step.WALLPAPERS -> WallpapersScreen(
             s.walls, s.tv?.title, { vm?.addWallpapers(it) }, { vm?.sendWebWall(it) }, { vm?.moreWebWalls() },
             { vm?.useWallpaper(it) }, { vm?.deleteWallpaper(it) }, { vm?.toHub() },
+            onUnlock = { vm?.unlockHome() },
         )
         Step.SEND_FILES -> SendFilesScreen(s.files, s.tv?.title, { vm?.sendFiles(it) }, { vm?.cancelFile(it) }, { vm?.retryFile(it) }, { vm?.toHub() }, { vm?.setSendFolder(it) })
         Step.UNSUPPORTED -> UnsupportedScreen { vm?.back() }

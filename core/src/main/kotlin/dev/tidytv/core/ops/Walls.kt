@@ -49,4 +49,14 @@ object Walls {
 
     /** The settings file: show the first wallpaper, as a picture, without rotating. */
     fun conf(nowMs: Long) = "# N TV Design: show the newest wallpaper\nbackground=image\nwallpaper.offset=0\nrotate=off\nntv.stamp=$nowMs\n"
+
+    /** Turns the home screen's child lock off, for a remote with no Menu button to hold. */
+    fun unlockConf(nowMs: Long) = "# N TV Design: child lock off\nlock=off\nntv.stamp=$nowMs\n"
+
+    /**
+     * Leaves the home screen for a moment and brings it back, so it reads its settings again: a
+     * home screen already in front only gets a new intent, and older builds read settings on resume.
+     */
+    const val REOPEN_HOME = "am start -W -a android.settings.SETTINGS >/dev/null 2>&1; sleep 1; " +
+        "am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; echo ok"
 }

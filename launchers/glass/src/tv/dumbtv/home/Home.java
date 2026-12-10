@@ -72,6 +72,9 @@ public final class Home extends Activity {
     /** Whether the home screen is the resumed activity; Guard reads it on the same main thread. */
     static boolean inFront;
     private boolean resumed, landed, unlockOpened;
+    /** Quick presses of Menu while locked, for a remote that sends no repeats while held. */
+    private long menuFirst;
+    private int menuPresses;
     private String lastFocusedKind;
     private final Map<String, String> lastIds = new HashMap<>();
     private FrameLayout root;
@@ -453,6 +456,10 @@ public final class Home extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        // A home screen already in front gets no onResume: settings and wallpapers sent from the
+        // phone app arrive this way, so read them here too.
+        cfg.refresh();
+        if (cfg.version() != applied) apply();
         if (moving != null) stopMoving();
         if (intent.getBooleanExtra(Panel.FOCUS_INPUTS, false) && dock()) {
             ui.postDelayed(() -> {
@@ -512,6 +519,17 @@ public final class Home extends Activity {
             // Repeats keep arriving while the button is held; the first one past the hold opens it.
             if (e.getRepeatCount() == 0) {
                 unlockOpened = false;
+                // Five presses within the hold time open it too.
+                long now = e.getEventTime();
+                if (now - menuFirst > UNLOCK_MS) {
+                    menuFirst = now;
+                    menuPresses = 0;
+                }
+                if (++menuPresses >= 5) {
+                    menuPresses = 0;
+                    menuFirst = 0;
+                    startActivity(new Intent(this, Options.class));
+                }
             } else if (!unlockOpened && e.getEventTime() - e.getDownTime() >= UNLOCK_MS) {
                 unlockOpened = true;
                 startActivity(new Intent(this, Options.class));
