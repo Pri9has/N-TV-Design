@@ -429,8 +429,6 @@ public final class Options extends Activity {
         step(Config.RECENT_KEY, R.string.desc_recent_key);
         action(getString(R.string.recent_key_set), R.string.desc_recent_key_set,
                 () -> startActivity(new Intent(this, KeyLearn.class)));
-        section(R.string.sec_family);
-        step(Config.LOCK, 0);
         section(R.string.sec_icons);
         if (iconPacks != null) step(iconPacks, 0);
         section(R.string.sec_maintenance);
@@ -699,8 +697,7 @@ public final class Options extends Activity {
             boolean off = (c == Config.DIM || c == Config.ROTATE)
                     && !"image".equals(cfg.get(Config.BACKGROUND))
                     && !"adaptive-tint".equals(cfg.get(Config.BACKGROUND))
-                    || c == Config.SWITCH && "off".equals(cfg.get(Config.INPUTS))
-                    || c == Config.ALL_APPS && "on".equals(cfg.get(Config.LOCK));
+                    || c == Config.SWITCH && "off".equals(cfg.get(Config.INPUTS));
             card.setAlpha(off ? 0.45f : 1f);
         };
         card.setOnFocusChangeListener((v, has) -> show.run());
@@ -716,10 +713,6 @@ public final class Options extends Activity {
         int i = Arrays.asList(c.values).indexOf(cfg.get(c));
         cfg.set(c.key, c.values[((i + by) % n + n) % n]);
         refresh();
-        if (c == Config.LOCK && "on".equals(cfg.get(c))) {
-            Toast.makeText(this, getString(R.string.lock_on, (int) (Home.UNLOCK_MS / 1000)),
-                    Toast.LENGTH_LONG).show();
-        }
         return true;
     }
 

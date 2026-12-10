@@ -1113,27 +1113,6 @@ class WizardViewModel(
         }
     }
 
-    /** Turns the glass home screen's child lock off from the phone, for a remote with no Menu button. */
-    fun unlockHome() {
-        if (_ui.value.walls.busy != null) return
-        viewModelScope.launch {
-            setWalls { it.copy(busy = "Turning off child lock…", message = null) }
-            val ok = runCatching {
-                val s = shell ?: if (reconnect()) shell else null
-                s ?: error("no TV")
-                tvLock.withLock {
-                    s.push(dev.tidytv.core.ops.Walls.unlockConf(System.currentTimeMillis()).toByteArray(), dev.tidytv.core.ops.Walls.CONF)
-                    s.run(dev.tidytv.core.ops.Walls.REOPEN_HOME)
-                }
-            }.isSuccess
-            trace.line("child lock off: $ok")
-            setWalls {
-                it.copy(busy = null, message = if (ok) "Child lock is off. Options and Settings are back on your TV's home screen."
-                else "Couldn't reach the TV. Check that it's on and connected, then try again.")
-            }
-        }
-    }
-
     /** Shows a wallpaper already on the TV: it gets a newest-first name, then the home screen shows it. */
     fun useWallpaper(name: String) {
         if (_ui.value.walls.busy != null) return

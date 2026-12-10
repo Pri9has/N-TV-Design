@@ -160,11 +160,11 @@ final class Catalog {
 
     /** As above, then newest first by {@code recent} (package to last-used time) when it is set. */
     static List<Item> visible(Config cfg, String kind, List<Item> all, Map<String, Long> recent) {
-        // Pinning, hiding and recent use only affect the pinned section. Child lock keeps apps
-        // hidden there out of reach on this screen. Sort the full list by its displayed names.
+        // Pinning, hiding and recent use only affect the pinned section. Sort the full list by its
+        // displayed names.
         if (ALL_APPS.equals(kind)) {
             List<Item> out = new ArrayList<>();
-            if (!"on".equals(cfg.get(Config.ALL_APPS)) || "on".equals(cfg.get(Config.LOCK))) return out;
+            if (!"on".equals(cfg.get(Config.ALL_APPS))) return out;
             out.addAll(all);
             Collator collator = Collator.getInstance();
             Collections.sort(out, (a, b) -> collator.compare(label(cfg, a).toString(), label(cfg, b).toString()));

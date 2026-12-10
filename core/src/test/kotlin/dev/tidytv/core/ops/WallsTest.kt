@@ -14,11 +14,6 @@ class WallsTest {
         assertTrue(newer.endsWith("-mountains-at-dawn.jpg"))
     }
 
-    @Test fun unlockOnlyTouchesTheLock() {
-        val conf = Walls.unlockConf(42L).lines().filter { it.isNotBlank() && !it.startsWith("#") }
-        assertEquals(listOf("lock=off", "ntv.stamp=42"), conf)
-    }
-
     @Test fun onlySafePictureNames() {
         assertEquals(listOf("a.jpg"), Walls.parse("a.jpg\nnotes.txt\nbad name.jpg\n\$(rm).jpg\nok"))
         assertThrows(IllegalArgumentException::class.java) { Walls.delete("../../x.jpg") }

@@ -75,7 +75,6 @@ fun WallpapersScreen(
     onUse: (String) -> Unit,
     onDelete: (String) -> Unit,
     onBack: () -> Unit,
-    onUnlock: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -152,12 +151,6 @@ fun WallpapersScreen(
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://unsplash.com/t/wallpapers"))) }
         }, small = true)
         Body("Saved a picture from the web? Use Add from phone to send it.")
-
-        if (s.installed == true) {
-            Text("Child lock", style = MaterialTheme.typography.titleMedium, color = Tidy.Ink)
-            Body("Child lock hides Options and Settings on the TV's home screen. On the TV, hold your Recent apps button for 2 seconds to turn it off. Or turn it off from here.")
-            TextLink("Turn off child lock", { if (ready) onUnlock() })
-        }
     }
 }
 

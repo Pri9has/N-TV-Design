@@ -54,10 +54,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 public final class Home extends Activity {
-    /** How long Menu is held to open Options while the child lock is on. */
-    static final long UNLOCK_MS = 3000;
-    /** How long the Recent apps button is held to turn the child lock off. */
-    static final long HOLD_MS = 2000;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
     private static final String APPSTORE = "com.amazon.venezia";
@@ -73,10 +69,7 @@ public final class Home extends Activity {
     private int applied = -1, appsGeneration;
     /** Whether the home screen is the resumed activity; Guard reads it on the same main thread. */
     static boolean inFront;
-    private boolean resumed, landed, unlockOpened;
-    /** Quick presses of Menu while locked, for a remote that sends no repeats while held. */
-    private long menuFirst;
-    private int menuPresses;
+    private boolean resumed, landed;
     private String lastFocusedKind;
     private final Map<String, String> lastIds = new HashMap<>();
     private FrameLayout root;
@@ -516,67 +509,12 @@ public final class Home extends Activity {
     }
 
     @Override
-    public boolean onKeyUp(int code, KeyEvent e) {
-        if (!Guard.on() && code == RecentKey.code(cfg) && code != 0) {
-            if (!e.isCanceled()) {
-                if (e.getEventTime() - e.getDownTime() >= HOLD_MS && locked()) {
-                    unlock(this);
-                    apply();
-                } else if (!locked()) {
-                    Recents.toggle(this);
-                }
-            }
-            return true;
-        }
-        return super.onKeyUp(code, e);
-    }
-
-    /**
-     * Holding the Recent apps button turns the child lock off, from the home screen or, through
-     * {@link Guard}, from any app. Returns false when the lock was already off.
-     */
-    static boolean unlock(Context c) {
-        Config cfg = Config.get(c);
-        if (!"on".equals(cfg.get(Config.LOCK))) return false;
-        cfg.set(Config.LOCK.key, "off");
-        Toast.makeText(c.getApplicationContext(), R.string.lock_off, Toast.LENGTH_LONG).show();
-        // A home screen in front shows Options and Settings again: onNewIntent applies the change.
-        if (inFront && !(c instanceof Home)) {
-            try {
-                c.startActivity(new Intent(c, Home.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            } catch (RuntimeException ignored) {
-                // The next return home applies it.
-            }
-        }
-        return true;
-    }
-
-    @Override
     public boolean onKeyDown(int code, KeyEvent e) {
-        if (code == KeyEvent.KEYCODE_MENU && locked()) {
-            // Repeats keep arriving while the button is held; the first one past the hold opens it.
-            if (e.getRepeatCount() == 0) {
-                unlockOpened = false;
-                // Five presses within the hold time open it too.
-                long now = e.getEventTime();
-                if (now - menuFirst > UNLOCK_MS) {
-                    menuFirst = now;
-                    menuPresses = 0;
-                }
-                if (++menuPresses >= 5) {
-                    menuPresses = 0;
-                    menuFirst = 0;
-                    startActivity(new Intent(this, Options.class));
-                }
-            } else if (!unlockOpened && e.getEventTime() - e.getDownTime() >= UNLOCK_MS) {
-                unlockOpened = true;
-                startActivity(new Intent(this, Options.class));
-            }
+        // The Recent apps button, when Guard isn't on to catch it in every app.
+        if (!Guard.on() && code == RecentKey.code(cfg) && code != 0) {
+            if (e.getRepeatCount() == 0) Recents.toggle(this);
             return true;
         }
-        // The Recent apps button, when Guard isn't on to catch it in every app: answered when it
-        // is let go (onKeyUp), since holding it turns the child lock off.
-        if (!Guard.on() && code == RecentKey.code(cfg) && code != 0) return true;
         if (code == KeyEvent.KEYCODE_MENU) {
             View f = getCurrentFocus();
             if (f instanceof Tile) menu((Tile) f);
@@ -791,7 +729,6 @@ public final class Home extends Activity {
                     if (direction == View.FOCUS_UP && !(grid && aboveInGrid(parent, tile))) {
                         View above = adjacentTile(tile.kind, -1, focused);
                         if (above != null) return above;
-                        if (locked()) return focused;
                     }
                 }
                 View next = super.focusSearch(focused, direction);
@@ -950,9 +887,6 @@ public final class Home extends Activity {
         return best;
     }
 
-    private boolean locked() {
-        return "on".equals(cfg.get(Config.LOCK));
-    }
 
     private boolean atBottom() {
         return "bottom".equals(cfg.get(Config.POSITION)) || dock();
@@ -1022,7 +956,7 @@ public final class Home extends Activity {
             c.setCompoundDrawablesRelative(icons ? Ui.chipIcon(getDrawable(art[0]), getDrawable(art[1]),
                     accent, dp(22)) : null, null, null, null);
             chipLook(c, c.isFocused());
-            c.setVisibility(locked() ? View.GONE : View.VISIBLE);
+            c.setVisibility(View.VISIBLE);
         }
         meter.setVisibility("on".equals(cfg.get(Config.MEMORY)) ? View.VISIBLE : View.GONE);
         meter.setAccent(accent);
@@ -1168,7 +1102,7 @@ public final class Home extends Activity {
                 }
             });
             t.setOnLongClickListener(v -> {
-                if (!locked()) menu((Tile) v);
+                menu((Tile) v);
                 return true;
             });
             if (gridMode) {
@@ -2165,7 +2099,7 @@ public final class Home extends Activity {
     }
 
     private void menu(Tile t) {
-        if (locked() || Catalog.WATCH.equals(t.kind)) return;
+        if (Catalog.WATCH.equals(t.kind)) return;
         if (Catalog.ALL_APPS.equals(t.kind)) {
             boolean pinned = Catalog.shown(cfg, Catalog.APPS, t.item);
             Popup.show(this, t, Catalog.label(cfg, t.item),

@@ -107,13 +107,8 @@ final class Config {
             new String[] {"off", "visit", "hourly", "daily", "daytime"},
             new String[] {"Off", "Every return home", "Every hour", "Every day", "By time of day"});
 
-    /**
-     * For a TV children use: hides Options and Settings and turns off the tile menu, so the home
-     * screen only opens apps and inputs. Holding Menu for {@link Home#UNLOCK_MS} opens Options.
-     */
-    static final Choice LOCK = new Choice("lock", "Child lock", "off",
-            new String[] {"off", "on"},
-            new String[] {"Off", "On"});
+    // N TV Design: dumbtv's child lock is gone. A "lock" line left in an older settings file is
+    // ignored, so Options, Control and Settings always show.
 
     static final Choice TILE_STYLE = new Choice("tile_style", "App tile style", "glass",
             new String[] {"glass", "original", "afterglow"},
@@ -183,7 +178,7 @@ final class Config {
                     "The button you set"});
     /** The key code Options › Set Recent apps button saved, for RECENT_KEY "learned". */
     static final String RECENT_KEYCODE = "recent_keycode";
-    static final Choice[] CHOICES = {ACCENT, TILES, LAYOUT, POSITION, ORDER, ALL_APPS, LABELS, CLOCK, MEMORY, INPUTS, SWITCH, BACKGROUND, DIM, ROTATE, LOCK, TILE_STYLE, THEME, MOTION, BACKDROP, WATCH, DOCK_APPS, CLOCK_STYLE, GREETING, CHIPS, LIBRARY, RECENT_KEY, DOCK_STYLE, DOCK_BLUR, DOCK_SIZE,
+    static final Choice[] CHOICES = {ACCENT, TILES, LAYOUT, POSITION, ORDER, ALL_APPS, LABELS, CLOCK, MEMORY, INPUTS, SWITCH, BACKGROUND, DIM, ROTATE, TILE_STYLE, THEME, MOTION, BACKDROP, WATCH, DOCK_APPS, CLOCK_STYLE, GREETING, CHIPS, LIBRARY, RECENT_KEY, DOCK_STYLE, DOCK_BLUR, DOCK_SIZE,
             CLOCK_WIDGET, CLOCK_POS, CLOCK_SIZE, CLOCK_COLOR, WEATHER, WEATHER_CITY, WEATHER_UNIT};
 
     /** Folder of wallpapers, next to home.conf, that Background › Image file rotates through. */
