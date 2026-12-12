@@ -317,7 +317,22 @@ data class WallState(
     val webPage: Int = 0,
     val webLoading: Boolean = false,
     val webError: Boolean = false,
-)
+    /** How often the wallpaper changes, a Walls.ROTATIONS key ("off" for one that stays). */
+    val rotate: String = "off",
+    /** The wallpapers that take turns (or the one that shows); empty means all of them. */
+    val pick: List<String> = emptyList(),
+    /** Changes to [rotate] or [pick] not yet saved on the TV. */
+    val edited: Boolean = false,
+) {
+    /** Whether [name] takes its turn in the slideshow. */
+    fun ticked(name: String) = pick.isEmpty() || name in pick
+
+    /** The wallpaper on the TV when it doesn't change; null in a slideshow. */
+    val showing: String? get() = if (rotate != "off") null else pick.firstOrNull { it in names } ?: names.firstOrNull()
+
+    /** The ticked ones, in the order the TV shows them. */
+    val turns: List<String> get() = names.filter { ticked(it) }
+}
 
 data class UiState(
     val wizard: Wizard = Wizard(),
@@ -1038,7 +1053,13 @@ class WizardViewModel(
         viewModelScope.launch {
             val installed = tvRun(dev.tidytv.core.ops.Walls.INSTALLED)?.contains("package:")
             setWalls { it.copy(installed = installed) }
-            if (installed == true) listWalls()
+            if (installed == true) {
+                listWalls()
+                tvRun(dev.tidytv.core.ops.Walls.READ_CONF)?.let { out ->
+                    val show = dev.tidytv.core.ops.Walls.parseShow(out)
+                    setWalls { it.copy(rotate = show.rotate, pick = show.pick.filter { n -> n in it.names }, edited = false) }
+                }
+            }
         }
         if (_ui.value.walls.web.isEmpty()) moreWebWalls()
     }
@@ -1076,6 +1097,7 @@ class WizardViewModel(
         if (pictures.isEmpty() || _ui.value.walls.busy != null) return
         viewModelScope.launch {
             var sent = 0
+            val added = mutableListOf<String>()
             for ((i, pic) in pictures.withIndex()) {
                 setWalls { it.copy(busy = "Sending ${i + 1} of ${pictures.size}…", message = null) }
                 val name = dev.tidytv.core.ops.Walls.newName(System.currentTimeMillis() + i * 1000L, pic.first)
@@ -1087,14 +1109,22 @@ class WizardViewModel(
                         s.push(pic.second, dev.tidytv.core.ops.Walls.path(name))
                     }
                 }.isSuccess
-                if (ok) sent++
+                if (ok) { sent++; added += name }
                 trace.line("wallpaper push ${pic.second.size} bytes: $ok")
             }
-            if (sent > 0) showNewest()
+            val before = _ui.value.walls
+            val slideshow = before.rotate != "off"
             listWalls()
+            if (sent > 0) {
+                // One wallpaper: the newest (the last one sent) shows. A slideshow: the new ones join it.
+                val pick = if (slideshow) (before.turns + added) else listOf(added.last())
+                setWalls { it.copy(pick = pick) }
+                pushShow(before.rotate, pick)
+            }
             setWalls {
-                it.copy(busy = null, message = when {
+                it.copy(busy = null, edited = false, message = when {
                     sent == 0 -> "Couldn't send. Check that the TV is on and connected, then try again."
+                    slideshow -> if (sent == 1) "Added. It takes its turn with the others." else "Added $sent wallpapers. They take turns with the others."
                     sent == 1 -> "Added. It's on your TV's home screen now."
                     else -> "Added $sent wallpapers. The last one is on your TV's home screen now."
                 })
@@ -1102,31 +1132,64 @@ class WizardViewModel(
         }
     }
 
-    /** Tells the glass home screen to show the first wallpaper, and brings it to the front. */
-    private suspend fun showNewest() {
-        runCatching {
-            val s = shell ?: return
-            tvLock.withLock {
-                s.push(dev.tidytv.core.ops.Walls.conf(System.currentTimeMillis()).toByteArray(), dev.tidytv.core.ops.Walls.CONF)
-                s.run(dev.tidytv.core.ops.Walls.SHOW_HOME)
-            }
+    /** Tells the glass home screen which wallpapers to show and how often to change, and brings it to the front. */
+    private suspend fun pushShow(rotate: String, pick: List<String>): Boolean = runCatching {
+        val s = shell ?: if (reconnect()) shell else null
+        s ?: error("no TV")
+        tvLock.withLock {
+            s.push(dev.tidytv.core.ops.Walls.conf(System.currentTimeMillis(), rotate, pick).toByteArray(), dev.tidytv.core.ops.Walls.CONF)
+            s.run(dev.tidytv.core.ops.Walls.SHOW_HOME)
         }
-    }
+    }.isSuccess
 
-    /** Shows a wallpaper already on the TV: it gets a newest-first name, then the home screen shows it. */
+    /** Shows one wallpaper already on the TV, and stops any slideshow. */
     fun useWallpaper(name: String) {
         if (_ui.value.walls.busy != null) return
         viewModelScope.launch {
             setWalls { it.copy(busy = "Setting wallpaper…", message = null) }
-            val base = name.removePrefix("00-").replace(Regex("^\\d{10}-"), "")
-            val next = dev.tidytv.core.ops.Walls.newName(System.currentTimeMillis(), base)
-            val ok = tvRun(dev.tidytv.core.ops.Walls.rename(name, next)) != null
-            if (ok) {
-                setWalls { w -> w.copy(thumbs = w.thumbs[name]?.let { w.thumbs + (next to it) } ?: w.thumbs) }
-                showNewest()
+            val ok = pushShow("off", listOf(name))
+            setWalls {
+                if (ok) it.copy(busy = null, rotate = "off", pick = listOf(name), edited = false, message = "It's on your TV's home screen now.")
+                else it.copy(busy = null, message = "Couldn't reach the TV.")
             }
-            listWalls()
-            setWalls { it.copy(busy = null, message = if (ok) "It's on your TV's home screen now." else "Couldn't reach the TV.") }
+        }
+    }
+
+    /** How often the wallpaper changes; saved on the TV with [saveSlideshow]. */
+    fun setRotation(rotate: String) = setWalls {
+        // Starting a slideshow from one wallpaper: tick them all, then the owner unticks what they don't want.
+        val pick = if (it.rotate == "off" && rotate != "off" && it.pick.size <= 1) emptyList() else it.pick
+        it.copy(rotate = rotate, pick = pick, edited = true, message = null)
+    }
+
+    /** Ticks or unticks a wallpaper for the slideshow. One always stays ticked. */
+    fun toggleWallpaper(name: String) = setWalls { w ->
+        if (w.rotate == "off") return@setWalls w
+        val now = w.turns
+        when {
+            name !in now -> w.copy(pick = w.names.filter { it in now || it == name }, edited = true, message = null)
+            now.size == 1 -> w.copy(message = "Keep at least one ticked.")
+            else -> w.copy(pick = now - name, edited = true, message = null)
+        }
+    }
+
+    /** Saves the slideshow (or the one wallpaper) on the TV. */
+    fun saveSlideshow() {
+        val w = _ui.value.walls
+        if (w.busy != null) return
+        viewModelScope.launch {
+            setWalls { it.copy(busy = "Saving on your TV…", message = null) }
+            val pick = if (w.rotate == "off") listOfNotNull(w.showing) else w.turns
+            val ok = pushShow(w.rotate, pick)
+            val every = dev.tidytv.core.ops.Walls.ROTATIONS.firstOrNull { it.first == w.rotate }?.second ?: w.rotate
+            setWalls {
+                it.copy(busy = null, edited = !ok, pick = if (ok) pick else it.pick, message = when {
+                    !ok -> "Couldn't reach the TV."
+                    w.rotate == "off" -> "Saved. One wallpaper stays on."
+                    pick.size == 1 -> "Saved. Only one is ticked, so it stays on. Tick more to have them take turns."
+                    else -> "Saved. ${pick.size} wallpapers take turns, a new one every $every."
+                })
+            }
         }
     }
 
@@ -1135,6 +1198,8 @@ class WizardViewModel(
         viewModelScope.launch {
             tvRun(dev.tidytv.core.ops.Walls.delete(name))
             listWalls()
+            // The TV skips a picked wallpaper that is gone, so only the phone's copy needs it out.
+            setWalls { it.copy(pick = it.pick - name) }
         }
     }
 

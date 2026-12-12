@@ -262,6 +262,8 @@ public final class Options extends Activity {
         section(R.string.sec_picture);
         step(Config.DIM, 0);
         step(Config.ROTATE, 0);
+        action(getString(R.string.choose_wallpapers), R.string.desc_choose_wallpapers,
+                () -> startActivity(new Intent(this, WallPick.class)));
         action(getString(R.string.next_wallpaper), 0, () -> {
             cfg.nextWallpaper();
             refresh();

@@ -47,6 +47,43 @@ object Walls {
         return String.format(Locale.ROOT, "00-%010d-%s.jpg", 9_999_999_999L - nowMs / 1000, clean)
     }
 
-    /** The settings file: show the first wallpaper, as a picture, without rotating. */
-    fun conf(nowMs: Long) = "# N TV Design: show the newest wallpaper\nbackground=image\nwallpaper.offset=0\nrotate=off\nntv.stamp=$nowMs\n"
+    /**
+     * How often the wallpaper changes: the launcher's "rotate" values, with the phone's labels. The
+     * launcher also has "visit" and "daytime", set on the TV; the phone leaves those as they are.
+     */
+    val ROTATIONS = listOf(
+        "off" to "Don't change", "30m" to "30 min", "hourly" to "1 hour", "2h" to "2 hours",
+        "3h" to "3 hours", "6h" to "6 hours", "12h" to "12 hours", "daily" to "1 day",
+    )
+
+    /** Reads the launcher's settings: its own file where adb may read it, else what was last pushed. */
+    const val READ_CONF = "f=/sdcard/Android/data/$PKG/files/home.conf; " +
+        "if [ -r \$f ]; then cat \$f; else cat $CONF 2>/dev/null; fi; echo"
+
+    /** Which wallpapers show and how often they change. An empty [pick] means all of them. */
+    data class Show(val rotate: String = "off", val pick: List<String> = emptyList())
+
+    fun parseShow(out: String): Show {
+        val values = out.lines().map { it.trim() }
+            .filter { !it.startsWith("#") && it.indexOf('=') > 0 }
+            .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
+        val rotate = values["rotate"]?.takeIf { RATE.matches(it) } ?: "off"
+        val pick = values["wallpaper.pick"].orEmpty().split(',').map { it.trim() }
+            .filter { SAFE.matches(it) && PICTURE.matches(it) }
+        return Show(rotate, pick)
+    }
+
+    private val RATE = Regex("[a-z0-9]{1,12}")
+
+    /**
+     * The settings file: show the [pick]ed wallpapers as a picture, changing at the [rotate] pace
+     * from the first of them. With rotate "off" the first picked one stays; with none picked, the
+     * first wallpaper.
+     */
+    fun conf(nowMs: Long, rotate: String = "off", pick: List<String> = emptyList()): String {
+        require(RATE.matches(rotate)) { "bad rotation" }
+        pick.forEach { path(it) }
+        return "# N TV Design: wallpapers\nbackground=image\nwallpaper.offset=0\nrotate=$rotate\n" +
+            "wallpaper.pick=${pick.joinToString(",")}\nntv.stamp=$nowMs\n"
+    }
 }

@@ -14,6 +14,15 @@ class WallsTest {
         assertTrue(newer.endsWith("-mountains-at-dawn.jpg"))
     }
 
+    @Test fun slideshowSettingsRoundTrip() {
+        val conf = Walls.conf(42L, "2h", listOf("00-1-a.jpg", "b.png"))
+        assertEquals(Walls.Show("2h", listOf("00-1-a.jpg", "b.png")), Walls.parseShow(conf))
+        assertEquals(Walls.Show(), Walls.parseShow(Walls.conf(42L)))
+        assertEquals(Walls.Show("off", listOf("a.jpg")), Walls.parseShow("rotate=\$(x)\nwallpaper.pick=a.jpg, ../b.jpg,c.txt\n"))
+        assertThrows(IllegalArgumentException::class.java) { Walls.conf(1L, "2h; rm", emptyList()) }
+        assertThrows(IllegalArgumentException::class.java) { Walls.conf(1L, "2h", listOf("x y.jpg")) }
+    }
+
     @Test fun onlySafePictureNames() {
         assertEquals(listOf("a.jpg"), Walls.parse("a.jpg\nnotes.txt\nbad name.jpg\n\$(rm).jpg\nok"))
         assertThrows(IllegalArgumentException::class.java) { Walls.delete("../../x.jpg") }

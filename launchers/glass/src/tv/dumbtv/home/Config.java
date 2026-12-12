@@ -104,8 +104,9 @@ final class Config {
             new String[] {"0%", "20%", "40%", "60%", "80%"});
 
     static final Choice ROTATE = new Choice("rotate", "Wallpaper rotation", "off",
-            new String[] {"off", "visit", "hourly", "daily", "daytime"},
-            new String[] {"Off", "Every return home", "Every hour", "Every day", "By time of day"});
+            new String[] {"off", "visit", "30m", "hourly", "2h", "3h", "6h", "12h", "daily", "daytime"},
+            new String[] {"Off", "Every return home", "Every 30 minutes", "Every hour", "Every 2 hours",
+                    "Every 3 hours", "Every 6 hours", "Every 12 hours", "Every day", "By time of day"});
 
     // N TV Design: dumbtv's child lock is gone. A "lock" line left in an older settings file is
     // ignored, so Options, Control and Settings always show.
@@ -186,6 +187,12 @@ final class Config {
     /** Folder and list of {@link Library}, next to home.conf like the wallpapers. */
     static final String LIBRARY_DIR = "library", LIBRARY_FILE = "library.conf";
     private static final String OFFSET = "wallpaper.offset";
+    /**
+     * N TV Design: the wallpapers chosen to take turns, by file name, comma-separated. Empty means
+     * all of them, so a wallpaper added later joins in. Set by Options › Choose wallpapers or the
+     * phone app.
+     */
+    static final String PICK = "wallpaper.pick";
 
     private static final int[] ACCENTS = {
         0xFFFFFFFF, 0xFF3D8BFF, 0xFF2BC4E8, 0xFF34C759, 0xFFFFB340, 0xFFFF5147, 0xFFFF5C9D, 0xFFA07CFF,
@@ -542,8 +549,29 @@ final class Config {
         }
     }
 
+    /** {@code now} on the local clock, so a change every few hours lands on the hour here. */
+    private static long local(long now) {
+        return now + TimeZone.getDefault().getOffset(now);
+    }
+
+    /** The chosen wallpapers' names; empty for all of them. */
+    List<String> picked() {
+        return list(PICK);
+    }
+
+    /** {@code pool} narrowed to the chosen wallpapers, or all of it when none of them is there. */
+    private List<File> chosen(List<File> pool) {
+        List<String> names = picked();
+        if (names.isEmpty()) return pool;
+        List<File> out = new ArrayList<>();
+        for (File f : pool) {
+            if (names.contains(f.getName())) out.add(f);
+        }
+        return out.isEmpty() ? pool : out;
+    }
+
     File wallpaper() {
-        List<File> pool = wallpapers();
+        List<File> pool = chosen(wallpapers());
         if (!pool.isEmpty()) {
             long now = System.currentTimeMillis();
             long step;
@@ -561,8 +589,13 @@ final class Config {
             }
             switch (mode) {
                 case "visit": step = visits; break;
+                case "30m": step = now / 1_800_000L; break;
                 case "hourly": step = now / 3_600_000L; break;
-                case "daily": step = (now + TimeZone.getDefault().getOffset(now)) / 86_400_000L; break;
+                case "2h": step = local(now) / 7_200_000L; break;
+                case "3h": step = local(now) / 10_800_000L; break;
+                case "6h": step = local(now) / 21_600_000L; break;
+                case "12h": step = local(now) / 43_200_000L; break;
+                case "daily": step = local(now) / 86_400_000L; break;
                 default: step = 0;
             }
             int n = pool.size();

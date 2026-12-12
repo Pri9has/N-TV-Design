@@ -129,7 +129,12 @@
     <string name="choice_rotate">Wallpaper rotation</string>
     <string name="choice_rotate_off">Off</string>
     <string name="choice_rotate_visit">Every return home</string>
+    <string name="choice_rotate_30m">Every 30 minutes</string>
     <string name="choice_rotate_hourly">Every hour</string>
+    <string name="choice_rotate_2h">Every 2 hours</string>
+    <string name="choice_rotate_3h">Every 3 hours</string>
+    <string name="choice_rotate_6h">Every 6 hours</string>
+    <string name="choice_rotate_12h">Every 12 hours</string>
     <string name="choice_rotate_daily">Every day</string>
     <string name="choice_rotate_daytime">By time of day</string>
     <string name="choice_lock">Child lock</string>
@@ -276,4 +281,14 @@
         <item>No glass: a big time, the date and a weather line</item>
         <item>The big clock in the middle, with a weather line under it</item>
     </string-array>
+    <!-- N TV Design: Options › Wallpaper › Choose wallpapers -->
+    <string name="choose_wallpapers">Choose wallpapers</string>
+    <string name="desc_choose_wallpapers">Tick the ones that take turns. Wallpaper rotation above sets how often they change.</string>
+    <string name="wallpick_title">Choose wallpapers</string>
+    <string name="wallpick_hint">OK ticks or unticks a wallpaper. The ticked ones take turns; with none ticked, all of them do. Set how often in Options › Wallpaper › Wallpaper rotation.</string>
+    <string name="wallpick_empty">No wallpapers yet. Add some from the N TV Design phone app: My TV › Wallpapers.</string>
+    <string name="wallpick_all">All %1$d wallpapers take turns</string>
+    <string name="wallpick_some">%1$d of %2$d wallpapers take turns</string>
+    <string name="wallpick_one">1 wallpaper shows, without changing</string>
+    <string name="wallpick_rotation">Changes: %1$s</string>
 </resources>

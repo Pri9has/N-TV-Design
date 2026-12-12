@@ -23,6 +23,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,6 +70,7 @@ import java.util.concurrent.ConcurrentHashMap
  * over Wi-Fi), free wallpapers from the internet (Lorem Picsum, photos from Unsplash), and the ones
  * already on the TV to show again or remove. The newest one shows on the TV at once.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun WallpapersScreen(
     s: WallState,
@@ -75,6 +81,9 @@ fun WallpapersScreen(
     onUse: (String) -> Unit,
     onDelete: (String) -> Unit,
     onBack: () -> Unit,
+    onRotation: (String) -> Unit = {},
+    onToggle: (String) -> Unit = {},
+    onSave: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -96,7 +105,7 @@ fun WallpapersScreen(
         bottom = { BigButton(if (preparing) "Preparing…" else "Add from phone", { if (ready) picker.launch("image/*") }) },
     ) {
         Title("Wallpapers")
-        Body("For the Glass home screen. The newest one shows on your TV straight away.")
+        Body("For the Glass home screen. Show one wallpaper, or have several take turns.")
         when (s.installed) {
             false -> Note("The Glass home screen isn't on this TV yet. Set it up first: My TV › Home screen › Glass.")
             null -> Body("Checking the TV…")
@@ -106,24 +115,61 @@ fun WallpapersScreen(
         s.message?.let { InfoChip(Icons.Rounded.CheckCircle, it) }
 
         if (s.installed == true) {
-            Text("On your TV (${s.names.size})", style = MaterialTheme.typography.titleMedium, color = Tidy.Ink)
+            val slideshow = s.rotate != "off"
+            Text("Change automatically", style = MaterialTheme.typography.titleMedium, color = Tidy.Ink)
+            Body(
+                if (slideshow) "Tap the pictures below to tick the ones that take turns, then save."
+                else "One wallpaper stays on. Pick a time to have several take turns.",
+            )
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((key, label) in dev.tidytv.core.ops.Walls.ROTATIONS) {
+                    androidx.compose.material3.FilterChip(
+                        selected = s.rotate == key, onClick = { onRotation(key) }, enabled = ready,
+                        label = { Text(label, style = MaterialTheme.typography.labelLarge) },
+                    )
+                }
+            }
+            if (s.rotate !in dev.tidytv.core.ops.Walls.ROTATIONS.map { it.first }) {
+                Body("Set on the TV: ${if (s.rotate == "visit") "a new one each time you go home" else "by time of day"}.")
+            }
+
+            Text(
+                if (slideshow) "On your TV (${s.turns.size} of ${s.names.size} ticked)" else "On your TV (${s.names.size})",
+                style = MaterialTheme.typography.titleMedium, color = Tidy.Ink,
+            )
             if (s.names.isEmpty()) {
                 Body("None yet. Add one from your phone or from the free wallpapers below.")
             } else {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    s.names.forEachIndexed { i, name ->
+                    s.names.forEach { name ->
+                        val on = s.ticked(name)
                         Column(Modifier.width(168.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Thumb(s.thumbs[name], Modifier.fillMaxWidth())
-                            if (i == 0) {
-                                Text("Showing now", style = MaterialTheme.typography.labelMedium, color = Tidy.GreenInk)
-                            } else {
-                                TextLink("Show on TV", { if (ready) onUse(name) }, small = true)
+                            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(enabled = ready && slideshow) { onToggle(name) }) {
+                                Thumb(s.thumbs[name], Modifier.fillMaxWidth().alpha(if (!slideshow || on) 1f else 0.4f))
+                                if (slideshow) {
+                                    Icon(
+                                        if (on) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null,
+                                        tint = if (on) Tidy.Blue else Tidy.Muted,
+                                        modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(30.dp)
+                                            .background(Color.White, CircleShape),
+                                    )
+                                }
+                            }
+                            when {
+                                slideshow -> Text(
+                                    if (on) "Takes turns" else "Tap to add",
+                                    style = MaterialTheme.typography.labelMedium, color = if (on) Tidy.GreenInk else Tidy.Muted,
+                                )
+                                name == s.showing -> Text("Showing now", style = MaterialTheme.typography.labelMedium, color = Tidy.GreenInk)
+                                else -> TextLink("Show on TV", { if (ready) onUse(name) }, small = true)
                             }
                             TextLink("Remove", { if (ready) onDelete(name) }, color = Tidy.Muted, small = true)
                         }
                     }
                 }
             }
+            if (slideshow && s.names.size < 2) Note("Add at least 2 wallpapers to have them take turns.")
+            if (s.edited) BigButton("Save on TV", { if (ready) onSave() }, enabled = ready)
         }
 
         Text("Free wallpapers", style = MaterialTheme.typography.titleMedium, color = Tidy.Ink)
