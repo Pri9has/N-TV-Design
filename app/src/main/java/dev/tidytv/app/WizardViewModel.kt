@@ -317,6 +317,9 @@ data class WallState(
     val webPage: Int = 0,
     val webLoading: Boolean = false,
     val webError: Boolean = false,
+    /** The TV's screen size; wallpapers are cut to it. Full HD until the TV has been asked. */
+    val tvW: Int = 1920,
+    val tvH: Int = 1080,
     /** How often the wallpaper changes, a Walls.ROTATIONS key ("off" for one that stays). */
     val rotate: String = "off",
     /** The wallpapers that take turns (or the one that shows); empty means all of them. */
@@ -1054,6 +1057,9 @@ class WizardViewModel(
             val installed = tvRun(dev.tidytv.core.ops.Walls.INSTALLED)?.contains("package:")
             setWalls { it.copy(installed = installed) }
             if (installed == true) {
+                tvRun(dev.tidytv.core.ops.Walls.SCREEN)?.let { out ->
+                    dev.tidytv.core.ops.Walls.parseSize(out)?.let { (w, h) -> setWalls { it.copy(tvW = w, tvH = h) } }
+                }
                 listWalls()
                 tvRun(dev.tidytv.core.ops.Walls.READ_CONF)?.let { out ->
                     val show = dev.tidytv.core.ops.Walls.parseShow(out)
@@ -1234,7 +1240,7 @@ class WizardViewModel(
         viewModelScope.launch {
             setWalls { it.copy(busy = "Downloading…", message = null) }
             val bytes = withContext(Dispatchers.IO) {
-                runCatching { httpGet("https://picsum.photos/id/${w.id}/1920/1080.jpg") }.getOrNull()
+                runCatching { httpGet("https://picsum.photos/id/${w.id}/${_ui.value.walls.tvW}/${_ui.value.walls.tvH}.jpg") }.getOrNull()
             }
             setWalls { it.copy(busy = null) }
             if (bytes == null || bytes.size < 1000) {

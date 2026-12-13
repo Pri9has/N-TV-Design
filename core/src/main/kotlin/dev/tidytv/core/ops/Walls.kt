@@ -20,6 +20,20 @@ object Walls {
     /** Brings the home screen to the front, so it reads the new settings and picture now. */
     const val SHOW_HOME = "am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; echo ok"
 
+    /** The TV's screen size in pixels. "Override size" comes after "Physical size" when both are printed, so the last one wins. */
+    const val SCREEN = "wm size 2>/dev/null; echo end"
+
+    private val SIZE = Regex("(\\d{3,5})x(\\d{3,5})")
+
+    /** The screen's width and height from [SCREEN]'s output, kept to a sane range; null when there is none. */
+    fun parseSize(out: String): Pair<Int, Int>? {
+        val m = SIZE.findAll(out).lastOrNull() ?: return null
+        val w = m.groupValues[1].toInt()
+        val h = m.groupValues[2].toInt()
+        if (w !in 640..7680 || h !in 360..4320) return null
+        return w to h
+    }
+
     private val SAFE = Regex("[A-Za-z0-9._-]{1,120}")
     private val PICTURE = Regex(".*\\.(jpe?g|png|webp)", RegexOption.IGNORE_CASE)
 

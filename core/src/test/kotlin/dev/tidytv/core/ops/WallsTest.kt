@@ -23,6 +23,12 @@ class WallsTest {
         assertThrows(IllegalArgumentException::class.java) { Walls.conf(1L, "2h", listOf("x y.jpg")) }
     }
 
+    @Test fun screenSizeFromWm() {
+        assertEquals(3840 to 2160, Walls.parseSize("Physical size: 3840x2160\nend"))
+        assertEquals(1280 to 720, Walls.parseSize("Physical size: 3840x2160\nOverride size: 1280x720\nend"))
+        assertEquals(null, Walls.parseSize("nothing here\nend"))
+    }
+
     @Test fun onlySafePictureNames() {
         assertEquals(listOf("a.jpg"), Walls.parse("a.jpg\nnotes.txt\nbad name.jpg\n\$(rm).jpg\nok"))
         assertThrows(IllegalArgumentException::class.java) { Walls.delete("../../x.jpg") }

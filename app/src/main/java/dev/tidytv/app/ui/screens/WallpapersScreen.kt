@@ -93,7 +93,7 @@ fun WallpapersScreen(
         preparing = true
         scope.launch {
             val pics = withContext(Dispatchers.IO) {
-                uris.mapIndexedNotNull { i, uri -> forTv(context, uri)?.let { "photo-${i + 1}.jpg" to it } }
+                uris.mapIndexedNotNull { i, uri -> forTv(context, uri, s.tvW, s.tvH)?.let { "photo-${i + 1}.jpg" to it } }
             }
             preparing = false
             onAdd(pics)
@@ -237,25 +237,29 @@ private fun NetThumb(url: String, modifier: Modifier) {
  * A picture from the phone, made TV-sized: no bigger than 1920 x 1080 (or 1080 x 1920 standing up),
  * as a JPEG, so it sends quickly and the TV can show it without running short of memory.
  */
-private fun forTv(context: android.content.Context, uri: Uri): ByteArray? = runCatching {
+/**
+ * The picture cut to the TV's own proportions and size, so it fills the whole screen at its
+ * resolution: the middle is kept, the rest trimmed, nothing left as a border.
+ */
+private fun forTv(context: android.content.Context, uri: Uri, tvW: Int, tvH: Int): ByteArray? = runCatching {
     val resolver = context.contentResolver
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
-    val landscape = bounds.outWidth >= bounds.outHeight
-    val maxW = if (landscape) 1920 else 1080
-    val maxH = if (landscape) 1080 else 1920
     var sample = 1
-    while (bounds.outWidth / (sample * 2) >= maxW && bounds.outHeight / (sample * 2) >= maxH) sample *= 2
+    while (bounds.outWidth / (sample * 2) >= tvW && bounds.outHeight / (sample * 2) >= tvH) sample *= 2
     val opts = BitmapFactory.Options().apply { inSampleSize = sample }
     val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return@runCatching null
-    val scale = minOf(1f, maxW / decoded.width.toFloat(), maxH / decoded.height.toFloat())
-    val sized = if (scale < 1f) {
-        Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt(), (decoded.height * scale).toInt(), true)
-    } else decoded
+    val target = tvW / tvH.toFloat()
+    val src = decoded.width / decoded.height.toFloat()
+    val cropW = if (src > target) (decoded.height * target).toInt() else decoded.width
+    val cropH = if (src > target) decoded.height else (decoded.width / target).toInt()
+    val cropped = Bitmap.createBitmap(decoded, (decoded.width - cropW) / 2, (decoded.height - cropH) / 2, cropW, cropH)
+    val sized = Bitmap.createScaledBitmap(cropped, tvW, tvH, true)
     val out = ByteArrayOutputStream()
-    sized.compress(Bitmap.CompressFormat.JPEG, 88, out)
-    if (sized !== decoded) sized.recycle()
+    sized.compress(Bitmap.CompressFormat.JPEG, 90, out)
+    if (cropped !== decoded) cropped.recycle()
+    if (sized !== cropped) sized.recycle()
     decoded.recycle()
     out.toByteArray()
 }.getOrNull()
