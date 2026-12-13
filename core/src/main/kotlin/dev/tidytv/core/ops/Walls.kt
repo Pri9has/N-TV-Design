@@ -56,9 +56,14 @@ object Walls {
         "3h" to "3 hours", "6h" to "6 hours", "12h" to "12 hours", "daily" to "1 day",
     )
 
-    /** Reads the launcher's settings: its own file where adb may read it, else what was last pushed. */
-    const val READ_CONF = "f=/sdcard/Android/data/$PKG/files/home.conf; " +
-        "if [ -r \$f ]; then cat \$f; else cat $CONF 2>/dev/null; fi; echo"
+    /**
+     * The launcher's own copy of its settings, kept current on the TV every time they change (see
+     * Config.export). It is what the TV is set to, including changes made on the TV itself.
+     */
+    const val EXPORT = "/sdcard/Android/media/$PKG/home-export.conf"
+
+    /** Reads the TV's copy of its settings; falls back to the last pushed file when there is none yet. */
+    const val READ_CONF = "cat $EXPORT 2>/dev/null || cat $CONF 2>/dev/null; echo"
 
     /** Which wallpapers show and how often they change. An empty [pick] means all of them. */
     data class Show(val rotate: String = "off", val pick: List<String> = emptyList())

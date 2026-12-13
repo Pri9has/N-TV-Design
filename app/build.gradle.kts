@@ -15,8 +15,8 @@ android {
         applicationId = "com.pri9has.ntvdesign"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.7.0"
+        versionCode = 12
+        versionName = "1.7.1"
     }
 
     // Release signing comes from keys/signing.properties, a git-ignored folder in the repo.

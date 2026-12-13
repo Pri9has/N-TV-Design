@@ -279,6 +279,7 @@ final class Config {
         if (file.isFile()) read();
         mergeShared();
         version++;
+        export();
     }
 
     /** Both files count: a settings file pushed into the media folder has to be noticed too. */
@@ -352,6 +353,9 @@ final class Config {
 
     private void save() {
         signature = writeSettings(file, values) ? signature() : Long.MIN_VALUE;
+        // Kept current on every change, so the phone app can read what the TV is set to, even
+        // when it has no connection to the TV and cannot ask.
+        export();
     }
 
     /**
